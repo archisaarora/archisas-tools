@@ -20,6 +20,9 @@ enum ToolID: String, CaseIterable, Codable, Identifiable, Hashable {
         }
     }
 
+    /// Grouped under "File Tools" instead of sitting on the home half circle.
+    var isFileTool: Bool { [.pdfMerge, .pdfSign, .convert, .compress].contains(self) }
+
     /// A plain SF Symbol, drawn small and in one colour.
     var symbol: String {
         switch self {
@@ -37,6 +40,8 @@ enum ToolID: String, CaseIterable, Codable, Identifiable, Hashable {
 
 enum Route: Hashable {
     case home
+    /// The second half circle: PDF Merge, PDF Sign, Convert and Compress.
+    case files
     case settings
     case tool(ToolID)
 }

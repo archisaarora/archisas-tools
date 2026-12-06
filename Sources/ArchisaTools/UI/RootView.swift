@@ -36,7 +36,7 @@ struct RootView: View {
     }
 
     /// The home page is a half circle; every other page is a rounded rectangle.
-    private var semicircle: Bool { state.mode == .open && state.route == .home && state.toast == nil }
+    private var semicircle: Bool { state.mode == .open && (state.route == .home || state.route == .files) && state.toast == nil }
 
     private var expanded: Bool { state.mode == .open || state.mode == .toast || state.mode == .shelfDrop }
 
@@ -83,6 +83,7 @@ struct RootView: View {
     @ViewBuilder private var routeView: some View {
         switch state.route {
         case .home: HomeView()
+        case .files: FileToolsView()
         case .settings: SettingsView()
         case .tool(let tool):
             switch tool {

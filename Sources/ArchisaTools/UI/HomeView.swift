@@ -1,17 +1,23 @@
 import SwiftUI
 
-/// The home page: a half circle hanging from the notch, with the tools on an arc.
-struct HomeView: View {
+/// Something that sits on a half circle: one tool, or the "File Tools" group.
+enum ArcItem: Hashable {
+    case tool(ToolID)
+    case files
+}
+
+/// A half circle hanging from the notch with items spread along its arc and
+/// something in the middle. Used by the home page and the File Tools page.
+struct ArcPage<Hub: View>: View {
     @EnvironmentObject var state: PanelState
     @EnvironmentObject var settings: AppSettings
+    let items: [ArcItem]
+    @ViewBuilder var hub: Hub
     @State private var dragging: ToolID?
 
-    private var tools: [ToolID] { settings.toolOrder.filter { !settings.hiddenTools.contains($0) } }
-
-    /// The page is sized so the panel around it is exactly a half circle.
+    /// Sized so the panel around it is exactly a half circle.
     private var size: CGSize {
-        let r = UI.semicircleRadius
-        let height = r + UI.shoulder - state.notch.rect.height - 4 - 14
+        let height = UI.semicircleRadius + UI.shoulder - state.notch.rect.height - 4 - 14
         return CGSize(width: UI.width, height: max(height, 200))
     }
 
@@ -19,8 +25,9 @@ struct HomeView: View {
     private var centre: CGPoint { CGPoint(x: size.width / 2, y: -(state.notch.rect.height + 4)) }
 
     private func position(_ i: Int, of count: Int) -> CGPoint {
-        // Spread the tools evenly along the arc, from just below the notch on one side to the other.
-        let start = 18.0, end = 162.0
+        // Fewer items sit closer together around the bottom instead of spreading to the edges.
+        let spread = min(144.0, Double(max(count - 1, 1)) * 30)
+        let start = 90 - spread / 2, end = 90 + spread / 2
         let t = count > 1 ? Double(i) / Double(count - 1) : 0.5
         let angle = (start + (end - start) * (1 - t)) * .pi / 180
         let radius = UI.semicircleRadius - 64
@@ -29,72 +36,147 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            hub.position(x: centre.x, y: centre.y + 116)
-            ForEach(Array(tools.enumerated()), id: \.element) { i, tool in
-                ToolTile(tool: tool)
-                    .onTapGesture { state.route = .tool(tool) }
-                    .onDrag {
-                        dragging = tool
-                        return NSItemProvider(object: tool.rawValue as NSString)
-                    }
-                    .onDrop(of: [.text], delegate: ReorderDelegate(item: tool, items: $settings.toolOrder, dragging: $dragging))
-                    .position(position(i, of: tools.count))
+            hub.position(x: centre.x, y: centre.y + 112)
+            ForEach(Array(items.enumerated()), id: \.element) { i, item in
+                tile(item).position(position(i, of: items.count))
             }
         }
         .frame(width: size.width, height: size.height)
     }
 
-    /// The middle of the half circle: name, settings and a hint.
-    private var hub: some View {
-        VStack(spacing: 8) {
-            Text(settings.toolsTitle).font(.app(size: 12.5, weight: .semibold)).lineLimit(1)
-            IconButton("gearshape", help: "Settings") { state.route = .settings }
-            HStack(spacing: 4) {
-                Kbd("⇧")
-                Text("while dragging a file to convert")
-            }
-            .font(.app(size: 9))
-            .foregroundStyle(UI.faint)
-            .padding(.top, 4)
+    @ViewBuilder private func tile(_ item: ArcItem) -> some View {
+        switch item {
+        case .files:
+            ArcTile(symbol: "folder", title: "File Tools", note: nil)
+                .onTapGesture { state.route = .files }
+        case .tool(let tool):
+            ToolTile(tool: tool)
+                .onTapGesture { state.route = .tool(tool) }
+                .onDrag {
+                    dragging = tool
+                    return NSItemProvider(object: tool.rawValue as NSString)
+                }
+                .onDrop(of: [.text], delegate: ReorderDelegate(item: tool, items: $settings.toolOrder, dragging: $dragging))
         }
     }
 }
 
-/// One tool on the arc: a small rounded square with an icon and a name.
+/// The home page: everyday tools, plus "File Tools" standing in for the four file tools.
+struct HomeView: View {
+    @EnvironmentObject var state: PanelState
+    @EnvironmentObject var settings: AppSettings
+
+    private var items: [ArcItem] {
+        var items: [ArcItem] = []
+        var addedFiles = false
+        for tool in settings.toolOrder where !settings.hiddenTools.contains(tool) {
+            if tool.isFileTool {
+                // The group takes the spot of the first file tool in your order.
+                if !addedFiles { items.append(.files); addedFiles = true }
+            } else {
+                items.append(.tool(tool))
+            }
+        }
+        return items
+    }
+
+    var body: some View {
+        ArcPage(items: items) {
+            VStack(spacing: 8) {
+                Text(settings.toolsTitle).font(.app(size: 12.5, weight: .semibold)).lineLimit(1)
+                IconButton("gearshape", help: "Settings") { state.route = .settings }
+            }
+        }
+    }
+}
+
+/// The File Tools half circle: PDF Merge, PDF Sign, Convert and Compress.
+struct FileToolsView: View {
+    @EnvironmentObject var state: PanelState
+    @EnvironmentObject var settings: AppSettings
+
+    private var items: [ArcItem] {
+        settings.toolOrder.filter { $0.isFileTool && !settings.hiddenTools.contains($0) }.map { .tool($0) }
+    }
+
+    var body: some View {
+        ArcPage(items: items) {
+            VStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Symbol("folder", size: 11.5)
+                    Text("File Tools").font(.app(size: 12.5, weight: .semibold))
+                }
+                IconButton("chevron.left", help: "All tools") { state.route = .home }
+                HStack(spacing: 4) {
+                    Kbd("⇧")
+                    Text("while dragging a file to convert")
+                }
+                .font(.app(size: 9))
+                .foregroundStyle(UI.faint)
+                .padding(.top, 4)
+            }
+        }
+    }
+}
+
+/// A small rounded square with an icon and a name.
+struct ArcTile<Accessory: View>: View {
+    let symbol: String
+    let title: String
+    var note: String?
+    var highlighted: Color? = nil
+    @ViewBuilder var accessory: Accessory
+    @EnvironmentObject var settings: AppSettings
+    @State private var hover = false
+
+    static var side: CGFloat { 66 }
+
+    var body: some View {
+        VStack(spacing: 5) {
+            if Accessory.self == EmptyView.self {
+                Symbol(symbol, size: 16, color: Color.ink.opacity(hover ? 0.95 : 0.7)).frame(height: 18)
+            } else {
+                accessory
+            }
+            Text(title).font(.app(size: 9.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            if let note { Text(note).font(.app(size: 8.5)).foregroundStyle(UI.dim) }
+        }
+        .padding(.horizontal, 4)
+        .frame(width: ArcTile.side, height: ArcTile.side)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(highlighted.map { $0.opacity(0.24) }
+                  ?? Color(hex: settings.tileTint).opacity(hover ? UI.tileHover : UI.tile)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(highlighted.map { $0.opacity(0.6) } ?? UI.line, lineWidth: 0.5))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .scaleEffect(hover ? 1.08 : 1)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hover)
+        .onHover { hover = $0 }
+        .help(title)
+    }
+}
+
+extension ArcTile where Accessory == EmptyView {
+    init(symbol: String, title: String, note: String?, highlighted: Color? = nil) {
+        self.init(symbol: symbol, title: title, note: note, highlighted: highlighted) { EmptyView() }
+    }
+}
+
+/// One tool on the arc, with live state: the timer's countdown, how full the shelf is.
 struct ToolTile: View {
     let tool: ToolID
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var timer: TimerModel
     @ObservedObject private var shelf = ShelfStore.shared
-    @State private var hover = false
-
-    static let side: CGFloat = 66
-    private var live: Bool { tool == .timer && timer.running }
 
     var body: some View {
-        VStack(spacing: 5) {
-            if live {
+        if tool == .timer && timer.running {
+            ArcTile(symbol: tool.symbol, title: tool.title, note: nil, highlighted: settings.accentColor) {
                 Text(timer.remainingString).font(.app(size: 13, weight: .semibold).monospacedDigit())
-            } else {
-                Symbol(tool.symbol, size: 16, color: Color.ink.opacity(hover ? 0.95 : 0.7))
-                    .frame(height: 18)
             }
-            Text(tool.title).font(.app(size: 9.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
-            if tool == .shelf && shelf.count > 0 {
-                Text("\(shelf.count)/3").font(.app(size: 8.5)).foregroundStyle(UI.dim)
-            }
+        } else {
+            ArcTile(symbol: tool.symbol, title: tool.title,
+                    note: tool == .shelf && shelf.count > 0 ? "\(shelf.count)/3" : nil)
         }
-        .padding(.horizontal, 4)
-        .frame(width: ToolTile.side, height: ToolTile.side)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .fill(live ? settings.accentColor.opacity(0.24)
-                  : Color(hex: settings.tileTint).opacity(hover ? UI.tileHover : UI.tile)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(live ? settings.accentColor.opacity(0.6) : UI.line, lineWidth: 0.5))
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .scaleEffect(hover ? 1.08 : 1)
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hover)
-        .onHover { hover = $0 }
-        .help(tool.title)
     }
 }

@@ -2,7 +2,7 @@
 
 Everyday tools that live in your MacBook's notch.
 
-Hover the notch and a small arrow appears. Click it, pull down or press **⌃⌥Space**, and a frosted half circle grows out of the notch with your tools on it. Pick one and the half circle smoothly turns into that tool's panel. Click anywhere else and it slides back up into the notch.
+Hover the notch and a small arrow appears. Click it, pull down or press **⌃⌥Space**, and a frosted half circle grows out of the notch with your tools on it: Timer, Text Grab, Clipboard, Shelf and **File Tools**. File Tools opens a second half circle with PDF Merge, PDF Sign, Convert and Compress. Pick a tool and the half circle smoothly turns into that tool's panel. Click anywhere else and it slides back up into the notch.
 
 It's yours: put your name in Settings and the panel says **"<your name>'s Tools"**.
 
@@ -40,6 +40,8 @@ Everything runs on your Mac. Nothing is uploaded anywhere.
 "Read aloud" uses your Mac's built-in voice to turn the text into an audio file. PDF to Word/RTF/HTML keeps the text and its styling; scanned PDFs have no text to keep, so use Text Grab on those.
 
 <p>
+<img src="docs/screenshots/files.png" width="49%">
+<img src="docs/screenshots/convert-pdf.png" width="49%">
 <img src="docs/screenshots/pdfMerge-filled.png" width="49%">
 <img src="docs/screenshots/convert-filled.png" width="49%">
 <img src="docs/screenshots/timer.png" width="49%">
@@ -182,7 +184,7 @@ It's a plain Swift package, SwiftUI plus AppKit, with no dependencies.
 ```bash
 swift build                              # debug build
 swift run ArchisaTools                   # run without installing
-swift run ArchisaTools --open timer      # open straight to a screen: home, settings, timer, textGrab,
+swift run ArchisaTools --open timer      # open straight to a screen: home, files, settings, timer, textGrab,
                                          # clipboard, shelf, pdfMerge, pdfSign, convert, compress
 swift run ArchisaTools --snapshot shots  # draw every screen to PNGs in ./shots
 swift run ArchisaTools --selftest        # run 45 checks on sample files, prints PASS/FAIL

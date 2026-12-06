@@ -27,7 +27,7 @@ enum DevTools {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let state = PanelController.shared.state
         state.mode = .open
-        var screens: [(String, Route, () -> Void)] = [("home", .home, {})]
+        var screens: [(String, Route, () -> Void)] = [("home", .home, {}), ("files", .files, {})]
         for tab in 0..<4 { screens.append(("settings-\(tab)", .settings, { state.settingsTab = tab })) }
         screens += ToolID.allCases.map { tool in (tool.rawValue, .tool(tool), {}) }
         // The same pages again with sample files loaded.
