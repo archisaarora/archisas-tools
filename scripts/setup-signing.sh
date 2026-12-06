@@ -22,7 +22,16 @@ mkdir -p "$DIR"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+# codesign only finds identities in keychains on the search list.
+ensure_listed() {
+    local kc="$1"
+    security list-keychains -d user | grep -q "$kc" && return 0
+    # shellcheck disable=SC2046
+    security list-keychains -d user -s $(security list-keychains -d user | sed 's/^ *"//; s/"$//') "$kc"
+}
+
 trust() {
+    ensure_listed "$KC"
     echo "› macOS will ask for your Mac password once, to trust this certificate for signing apps."
     security unlock-keychain -p "$KCPASS" "$KC"
     security find-certificate -c "$NAME" -p "$KC" > "$TMP/trust.pem"

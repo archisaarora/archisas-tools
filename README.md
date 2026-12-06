@@ -181,6 +181,12 @@ Another app may already use it. Pick a different one in Settings → Keys.
 **My Mac has no notch.**
 It still works. The panel drops from the middle of the menu bar.
 
+**Building fails with "missing required module 'SwiftShims'" or "module cache path".**
+The project folder was moved or copied along with its hidden `.build` folder. `./scripts/install.sh` now notices and starts fresh by itself; to fix it by hand, run `rm -rf .build` and try again.
+
+**"No download available, building it here instead."**
+There's no published release yet (or no internet), so it builds on your Mac instead. That needs Apple's Command Line Tools: `xcode-select --install`.
+
 **Launch at login won't turn on.**
 The app needs to be in `/Applications`. `./scripts/install.sh` puts it there.
 
