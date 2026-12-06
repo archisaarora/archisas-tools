@@ -20,7 +20,7 @@ if gh release view "$TAG" >/dev/null 2>&1; then
     echo "› Release $TAG exists, replacing its download…"
     gh release upload "$TAG" "$ZIP" --clobber
 else
-    echo "› Publishing release $TAG…"
+    echo "› Publishing release ${TAG}…"
     gh release create "$TAG" "$ZIP" --title "Archisa's Tools $VERSION" --notes "Download and install with:
 
 \`\`\`
