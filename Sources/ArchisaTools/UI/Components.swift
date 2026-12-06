@@ -317,9 +317,11 @@ struct OptionTile: View {
 struct ColorChooser: View {
     @Binding var hex: String
     let first: String
+    /// Replaces the usual colour circles, e.g. black / silver / gold for the camera frame.
+    var choices: [String]? = nil
     static let macColors = ["#0A84FF", "#BF5AF2", "#FF375F", "#FF9F0A", "#FFD60A", "#30D158", "#64D2FF"]
 
-    private var presets: [String] { [first] + ColorChooser.macColors }
+    private var presets: [String] { choices ?? ([first] + ColorChooser.macColors) }
     private var isCustom: Bool { !presets.contains { $0.uppercased() == hex.uppercased() } }
 
     var body: some View {

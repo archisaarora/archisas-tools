@@ -19,7 +19,7 @@ Everything runs on your Mac. Nothing is uploaded anywhere.
 | **Now Playing** | What's playing in Apple Music or Spotify, with album art, progress, play/pause and skip. macOS asks once to let it talk to the music app. |
 | **Quick Notes** | A scratchpad that saves as you type and stays until you clear it. Copy all in one click. |
 | **Keep Awake** | Stops your Mac sleeping for 30 min, 1, 2 or 4 hours, or with no limit. Choose whether the screen stays on too. The home square counts down while it's on. |
-| **Mirror** | A little ornate hand mirror hangs from the notch with sparkles twinkling around it and your camera in the glass (face and shoulders), to check yourself before a call. Click ⤢ to make it big on the left third of your screen, and ⤡ to send it back to the notch. Pick the frame colour right under it. Nothing is recorded, and the camera turns off when you close it. |
+| **Mirror** | Check yourself before a call: your camera drops out of the notch in a rounded frame (black, silver, gold or any colour). Prefer something cuter? Switch to **Fancy** for an ornate hand mirror with twinkling sparkles. Click ⤢ to make it big on the left third of your screen, and ⤡ to send it back to the notch. Nothing is recorded, and the camera turns off when you close it. |
 | **Color Picker** | Click any pixel on screen with the magnifier and its colour is copied as HEX, RGB or HSL. Keeps your last 12 colours. |
 | **Timer** | Pomodoro (focus, short break, long break, with 4 sessions to a long break) or a plain timer. Type times like `7m`, `1h 20` or `1:30`. The countdown can sit right next to the notch while you work, and a chime plays when it's done. |
 | **Text Grab** | Press **⌃⌥G**, drag a box around any text on screen, and it's copied. Works on images, videos, slides and locked PDFs. Hold ⌥ when you let go to keep line breaks. |
@@ -28,7 +28,7 @@ Everything runs on your Mac. Nothing is uploaded anywhere.
 | **PDF Merge** | Drop in several PDFs, click the pages you want and drag them into any order. |
 | **PDF Sign** | Draw, type or photograph your signature once. Place it, plus today's date or any text, anywhere on any page. Saves a new PDF and never touches the original. |
 | **Convert** | Drop any file and pick from the formats that make sense for it. Or drag a file, hold **⇧**, and drop it on a format in the ring that appears around your cursor. |
-| **Compress** | Shrink a PDF, image or video under 25 MB, 10 MB, 5 MB or any size you type. Anything else is zipped. |
+| **Compress** | Shrink a PDF, image or video under 25 MB, 10 MB, 5 MB or any size you type. Videos are re-encoded at exactly the quality the limit allows, keeping as much resolution as possible (no jump to blurry 640×480), with a live progress bar. Anything else is zipped. |
 
 ### What Convert can make
 

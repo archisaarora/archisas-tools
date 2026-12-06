@@ -321,10 +321,96 @@ struct Sparkles: View {
 
 // MARK: The mirror itself
 
+/// The mirror in whichever look you picked, sized to fit `box`.
+struct MirrorPiece: View {
+    /// The space it may use.
+    let box: CGSize
+    var big = false
+    @EnvironmentObject var settings: AppSettings
+
+    /// Plain camera: a 4:3 picture. Fancy: the tall hand mirror.
+    static func size(fancy: Bool, in box: CGSize) -> CGSize {
+        let aspect: CGFloat = fancy ? 0.68 : 4 / 3
+        var w = box.width, h = w / aspect
+        if h > box.height { h = box.height; w = h * aspect }
+        return CGSize(width: w.rounded(), height: h.rounded())
+    }
+
+    var body: some View {
+        let size = MirrorPiece.size(fancy: settings.mirrorFancy, in: box)
+        Group {
+            if settings.mirrorFancy {
+                FancyMirror(size: size, sparkles: big ? 26 : 16)
+            } else {
+                CameraMirror(size: size)
+            }
+        }
+        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: settings.mirrorFancy)
+    }
+}
+
+/// The everyday look: your camera in a rounded frame with a plain border
+/// (black by default, or silver, gold, white…), shaded a little like metal.
+struct CameraMirror: View {
+    let size: CGSize
+    @EnvironmentObject var settings: AppSettings
+    @ObservedObject private var feed = MirrorFeed.shared
+
+    var body: some View {
+        let radius = min(size.width, size.height) * 0.09
+        let border = max(7, size.width * 0.028)
+        let base = NSColor(Color(hex: settings.cameraFrame)).usingColorSpace(.sRGB) ?? .black
+        let light = Color(nsColor: base.blended(withFraction: 0.45, of: .white) ?? base)
+        let dark = Color(nsColor: base.blended(withFraction: 0.35, of: .black) ?? base)
+        let color = Color(nsColor: base)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        ZStack {
+            ZStack {
+                Color.black
+                if let frame = feed.frame {
+                    Image(decorative: frame, scale: 1).resizable().scaledToFill()
+                        .scaleEffect(x: -1, y: 1) // like a real mirror
+                        .transition(.opacity)
+                } else {
+                    MirrorShine().opacity(0.25)
+                    note
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .clipShape(shape)
+            // The border: brushed-metal shading so silver looks like silver and black has a soft sheen.
+            shape.strokeBorder(LinearGradient(stops: [.init(color: light, location: 0), .init(color: color, location: 0.35),
+                                                      .init(color: dark, location: 0.6), .init(color: color, location: 0.85),
+                                                      .init(color: light, location: 1)],
+                                              startPoint: .topLeading, endPoint: .bottomTrailing),
+                               lineWidth: border)
+            shape.inset(by: border).strokeBorder(.black.opacity(0.35), lineWidth: 0.8)
+            shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.8)
+        }
+        .frame(width: size.width, height: size.height)
+        .shadow(color: .black.opacity(0.3), radius: 12, y: 8)
+        .animation(.easeOut(duration: 0.3), value: feed.frame == nil)
+    }
+
+    private var note: some View {
+        VStack(spacing: 6) {
+            Symbol("camera", size: 18, color: .white.opacity(0.7))
+            Text(feed.status == .denied || feed.status == .restricted ? "Camera is off" : "Starting the camera…")
+                .font(.app(size: 10.5, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+            if feed.status == .denied || feed.status == .restricted {
+                Button("Allow camera") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")!)
+                }
+                .buttonStyle(PillButton())
+            }
+        }
+    }
+}
+
 /// The glass with your camera in it, inside the ornate frame, with sparkles around.
 /// The picture is zoomed out so your face and shoulders fit; the empty space at the
 /// top and bottom of the oval is filled with a soft blurred copy.
-struct MirrorPiece: View {
+struct FancyMirror: View {
     let size: CGSize
     var sparkles = 16
     @EnvironmentObject var settings: AppSettings
@@ -381,7 +467,7 @@ struct MirrorPiece: View {
     }
 }
 
-/// The small frosted bar under a mirror: a button and the frame colours.
+/// The small frosted bar under a mirror: back/size buttons, Camera/Fancy, and frame colours.
 struct MirrorBar: View {
     let symbol: String
     let help: String
@@ -392,7 +478,14 @@ struct MirrorBar: View {
     var body: some View {
         HStack(spacing: 8) {
             if let leading { IconButton(leading.symbol, help: leading.help, action: leading.action) }
-            ColorChooser(hex: $settings.mirrorFrame, first: AppSettings.defaultMirrorFrame)
+            Seg(options: [(false, ""), (true, "")], selection: $settings.mirrorFancy, symbols: ["camera", "sparkles"])
+                .help("Camera or Fancy mirror")
+            Rectangle().fill(UI.line).frame(width: 0.5, height: 16)
+            if settings.mirrorFancy {
+                ColorChooser(hex: $settings.mirrorFrame, first: AppSettings.defaultMirrorFrame)
+            } else {
+                ColorChooser(hex: $settings.cameraFrame, first: AppSettings.defaultCameraFrame, choices: AppSettings.cameraFrameChoices)
+            }
             Rectangle().fill(UI.line).frame(width: 0.5, height: 16)
             IconButton(symbol, help: help, action: action)
         }
@@ -409,11 +502,12 @@ struct MirrorView: View {
     @EnvironmentObject var state: PanelState
     @ObservedObject private var feed = MirrorFeed.shared
 
-    static let size = CGSize(width: 240, height: 352)
+    /// Room for the mirror under the notch.
+    static let box = CGSize(width: 400, height: 352)
 
     var body: some View {
         VStack(spacing: 12) {
-            MirrorPiece(size: MirrorView.size)
+            MirrorPiece(box: MirrorView.box)
             MirrorBar(symbol: "arrow.up.left.and.arrow.down.right", help: "Make it big",
                       action: { BigMirror.shared.show() },
                       leading: ("chevron.left", "All tools", { state.route = .home }))
@@ -439,9 +533,6 @@ final class BigMirror {
         let area = screen.visibleFrame
         let frame = NSRect(x: area.minX, y: area.minY, width: (area.width / 3).rounded(), height: area.height)
 
-        // As big as fits: room for sparkles at the sides and the bar underneath.
-        let height = min(frame.height - 130, (frame.width - 90) / 0.68)
-        let size = CGSize(width: (height * 0.68).rounded(), height: height.rounded())
 
         let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -451,7 +542,7 @@ final class BigMirror {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isMovableByWindowBackground = true
         panel.hidesOnDeactivate = false
-        let host = NSHostingView(rootView: BigMirrorView(size: size)
+        let host = NSHostingView(rootView: BigMirrorView(area: frame.size)
             .environmentObject(AppSettings.shared)
             .environmentObject(PanelController.shared.state)
             .environment(\.colorScheme, AppSettings.shared.lightMode ? .light : .dark))
@@ -476,7 +567,14 @@ final class BigMirror {
 }
 
 struct BigMirrorView: View {
-    let size: CGSize
+    /// The window: the left third of the screen.
+    let area: CGSize
+    @EnvironmentObject var settings: AppSettings
+
+    /// As big as fits, leaving room for the bar underneath (and sparkles at the sides when Fancy).
+    private var box: CGSize {
+        CGSize(width: area.width - (settings.mirrorFancy ? 90 : 36), height: area.height - 130)
+    }
     @ObservedObject private var feed = MirrorFeed.shared
     @State private var shown = false
     @State private var holding = false
@@ -487,7 +585,7 @@ struct BigMirrorView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            MirrorPiece(size: size, sparkles: 26)
+            MirrorPiece(box: box, big: true)
             MirrorBar(symbol: "arrow.down.right.and.arrow.up.left", help: "Back to the notch",
                       action: { BigMirror.shared.hide() })
         }

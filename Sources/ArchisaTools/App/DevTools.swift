@@ -19,6 +19,18 @@ enum DevTools {
             DispatchQueue.main.async { snapshot(to: dir, only: only) }
             return true
         }
+        // `--compress <file> <MB>`: compress one file from the command line and print the result.
+        if let i = args.firstIndex(of: "--compress"), i + 2 < args.count, let mb = Double(args[i + 2]) {
+            let url = URL(fileURLWithPath: args[i + 1])
+            Task {
+                do {
+                    let r = try await Compressor.compress(url, target: Int64(mb * 1_000_000))
+                    print("\(formatBytes(r.before)) -> \(formatBytes(r.after))  \(r.url.lastPathComponent)  \(r.note ?? "")")
+                } catch { print("FAIL \(error.localizedDescription)") }
+                exit(0)
+            }
+            return true
+        }
         if args.contains("--selftest") {
             Task { await selfTest(); exit(0) }
             return true
@@ -44,8 +56,12 @@ enum DevTools {
         MirrorFeed.shared.frame = ctx.makeImage()
         MirrorFeed.shared.status = .authorized
         let settings = AppSettings.shared
-        for (name, size) in [("mirror-test-small", MirrorView.size), ("mirror-test-big", CGSize(width: 391, height: 575))] {
-            let view = MirrorPiece(size: size, sparkles: 26)
+        let looks: [(String, Bool, CGSize, Bool)] = [
+            ("mirror-test-camera", false, MirrorView.box, false), ("mirror-test-camera-big", false, CGSize(width: 468, height: 852), true),
+            ("mirror-test-fancy", true, MirrorView.box, false), ("mirror-test-fancy-big", true, CGSize(width: 414, height: 852), true)]
+        for (name, fancy, box, big) in looks {
+            settings.mirrorFancy = fancy
+            let view = MirrorPiece(box: box, big: big)
                 .environmentObject(settings)
                 .padding(60)
                 .background(Color(hex: "#3B2F7A"))
@@ -55,6 +71,7 @@ enum DevTools {
                 try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("\(name).png"))
             }
         }
+        settings.mirrorFancy = false
         exit(0)
     }
 
@@ -78,6 +95,11 @@ enum DevTools {
             ("convert-filled", .tool(.convert), { ConvertModel.shared.load(samples.image) }),
             ("convert-pdf", .tool(.convert), { ConvertModel.shared.load(samples.pdfs[0]) }),
             ("compress-filled", .tool(.compress), { CompressModel.shared.file = samples.pdfs[0] }),
+            ("compress-done", .tool(.compress), {
+                CompressModel.shared.file = samples.pdfs[0]
+                CompressModel.shared.result = Compressor.Result(url: URL(fileURLWithPath: "/tmp/Lease agreement (compressed).pdf"),
+                                                                before: 48_200_000, after: 9_100_000, note: "1440×810, 3.4 Mbps.")
+            }),
             ("timer-plain", .tool(.timer), { TimerModel.shared.mode = .plain }),
         ]
         for (name, route, prepare) in screens where only == nil || name == only {

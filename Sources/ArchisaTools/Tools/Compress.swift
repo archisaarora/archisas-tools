@@ -12,16 +12,19 @@ enum Compressor {
         let before: Int64
         let after: Int64
         let note: String?
+        /// Nothing new was saved because the original was already smaller.
+        var kept = false
     }
 
-    static func compress(_ url: URL, target: Int64) async throws -> Result {
+    static func compress(_ url: URL, target: Int64,
+                         progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Result {
         let before = fileSize(url)
         let dir = url.deletingLastPathComponent()
         let base = url.deletingPathExtension().lastPathComponent + " (compressed)"
         switch Converter.kind(of: url) {
         case .pdf: return try compressPDF(url, target: target, before: before, dir: dir, base: base)
         case .image: return try compressImage(url, target: target, before: before, dir: dir, base: base)
-        case .video: return try await compressVideo(url, target: target, before: before, dir: dir, base: base)
+        case .video: return try await compressVideo(url, target: target, before: before, dir: dir, base: base, progress: progress)
         default: return try await zip(url, before: before, dir: dir)
         }
     }
@@ -112,25 +115,21 @@ enum Compressor {
 
     // MARK: Video
 
-    private static func compressVideo(_ url: URL, target: Int64, before: Int64, dir: URL, base: String) async throws -> Result {
-        let asset = AVURLAsset(url: url)
+    private static func compressVideo(_ url: URL, target: Int64, before: Int64, dir: URL, base: String,
+                                      progress: @escaping @Sendable (Double) -> Void) async throws -> Result {
         let out = Converter.uniqueURL(dir: dir, base: base, ext: "mp4")
-        let ladder = [AVAssetExportPresetHEVC1920x1080, AVAssetExportPreset1280x720,
-                      AVAssetExportPreset960x540, AVAssetExportPreset640x480, AVAssetExportPresetLowQuality]
-        var best: URL?
-        var bestSize = Int64.max
-        for preset in ladder {
-            let t = temp("mp4")
-            do { try await Converter.export(asset, preset: preset, type: .mp4, to: t) } catch { continue }
-            let s = fileSize(t)
-            if s < bestSize { best = t; bestSize = s }
-            if s <= target { break }
+        let t = temp("mp4")
+        defer { try? FileManager.default.removeItem(at: t) }
+        let (after, plan) = try await VideoShrinker.shrink(url, target: target, to: t, progress: progress)
+        if after >= before {
+            return Result(url: url, before: before, after: before,
+                          note: "The original is already as small as this video gets, so nothing new was saved.", kept: true)
         }
-        guard let best else { throw ConvertError("Couldn't compress this video.") }
-        try place(best, at: out)
-        let after = fileSize(out)
-        return Result(url: out, before: before, after: after,
-                      note: after > target ? "Couldn't get it under the limit. This is as small as it goes." : nil)
+        try place(t, at: out)
+        var note = "\(plan.width)×\(plan.height), \(String(format: "%.1f", plan.videoBitrate / 1_000_000)) Mbps."
+        if after > target { note += " Couldn't get it under the limit; this is as small as it goes while still watchable." }
+        else if before <= target { note += " It was already under the limit, so this just trims it a little." }
+        return Result(url: out, before: before, after: after, note: note)
     }
 
     // MARK: Anything else
@@ -149,6 +148,8 @@ final class CompressModel: ObservableObject {
     @Published var custom = ""
     @Published var useCustom = false
     @Published var busy = false
+    /// 0...1 while compressing a video; nil when it can't be measured (PDFs, images, zips).
+    @Published var progress: Double?
     @Published var result: Compressor.Result?
     @Published var error: String?
 }
@@ -222,24 +223,21 @@ struct CompressView: View {
                 }
 
                 if let r = model.result {
-                    let saved = r.before > 0 ? Int(100 - Double(r.after) / Double(r.before) * 100) : 0
+                    let saved = r.before > 0 ? Int((100 - Double(r.after) / Double(r.before) * 100).rounded()) : 0
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("\(formatBytes(r.before)) → \(formatBytes(r.after))")
+                        HStack(spacing: 6) {
+                            Symbol("checkmark.circle", size: 12, color: Color(hex: UI.light ? "#248A3D" : "#30D158"))
+                            Text("Done").font(.app(size: 11.5, weight: .semibold))
                             Spacer()
                             Text(saved > 0 ? "\(saved)% smaller" : "No smaller")
-                                .foregroundStyle(saved > 0 ? Color(hex: "#30D158") : UI.dim)
-                                .fontWeight(.semibold)
+                                .font(.app(size: 11, weight: .semibold))
+                                .foregroundStyle(saved > 0 ? Color(hex: UI.light ? "#248A3D" : "#30D158") : UI.dim)
                         }
-                        .font(.app(size: 11).monospacedDigit())
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Color.ink.opacity(0.12))
-                                Capsule().fill(Color(hex: "#30D158"))
-                                    .frame(width: g.size.width * min(1, Double(r.after) / Double(max(r.before, 1))))
-                            }
+                        sizeRow("Before", r.before, of: r.before, color: Color.ink.opacity(0.25))
+                        sizeRow("After", r.after, of: r.before, color: Color(hex: UI.light ? "#248A3D" : "#30D158"))
+                        if !r.kept {
+                            Text("Saved as \(r.url.lastPathComponent)").font(.app(size: 9.5)).foregroundStyle(UI.dim).lineLimit(1)
                         }
-                        .frame(height: 4)
                         if let note = r.note {
                             Text(note).font(.app(size: 9.5)).foregroundStyle(UI.faint)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -256,8 +254,13 @@ struct CompressView: View {
 
                 HStack(spacing: 6) {
                     if model.busy {
-                        ProgressView().controlSize(.mini)
-                        Text("Compressing…").font(.app(size: 10.5)).foregroundStyle(UI.dim)
+                        if let p = model.progress {
+                            ProgressView(value: p).controlSize(.small).frame(width: 110)
+                            Text("Compressing… \(Int(p * 100))%").font(.app(size: 10.5).monospacedDigit()).foregroundStyle(UI.dim)
+                        } else {
+                            ProgressView().controlSize(.mini)
+                            Text("Compressing…").font(.app(size: 10.5)).foregroundStyle(UI.dim)
+                        }
                     }
                     Spacer()
                     if let r = model.result {
@@ -273,17 +276,47 @@ struct CompressView: View {
         }
     }
 
+    private func sizeRow(_ label: String, _ bytes: Int64, of total: Int64, color: Color) -> some View {
+        HStack(spacing: 8) {
+            Text(label).font(.app(size: 9.5)).foregroundStyle(UI.dim).frame(width: 40, alignment: .leading)
+            GeometryReader { g in
+                Capsule().fill(color)
+                    .frame(width: max(4, g.size.width * min(1, Double(bytes) / Double(max(total, 1)))))
+            }
+            .frame(height: 5)
+            Text(formatBytes(bytes)).font(.app(size: 10).monospacedDigit()).frame(width: 64, alignment: .trailing)
+        }
+    }
+
     private func run(_ file: URL) {
         model.busy = true
         model.error = nil
         model.result = nil
+        model.progress = Converter.kind(of: file) == .video ? 0 : nil
         let target = targetBytes
         Task {
             do {
-                let r = try await Compressor.compress(file, target: target)
-                await MainActor.run { model.result = r; model.busy = false }
+                let r = try await Compressor.compress(file, target: target) { p in
+                    Task { @MainActor in CompressModel.shared.progress = p }
+                }
+                await MainActor.run {
+                    let m = CompressModel.shared
+                    m.result = r
+                    m.busy = false
+                    m.progress = nil
+                    let saved = r.before > 0 ? Int((100 - Double(r.after) / Double(r.before) * 100).rounded()) : 0
+                    // Also say so in the notch, in case the panel was closed while it worked.
+                    PanelController.shared.showToast(Toast(title: r.kept ? "Already as small as it gets" : saved > 0 ? "Compressed: \(saved)% smaller" : "Compressed",
+                                                           detail: "\(formatBytes(r.before)) → \(formatBytes(r.after)) · \(r.url.lastPathComponent)",
+                                                           reveal: r.url), duration: 6)
+                }
             } catch {
-                await MainActor.run { model.error = error.localizedDescription; model.busy = false }
+                await MainActor.run {
+                    let m = CompressModel.shared
+                    m.error = error.localizedDescription
+                    m.busy = false
+                    m.progress = nil
+                }
             }
         }
     }

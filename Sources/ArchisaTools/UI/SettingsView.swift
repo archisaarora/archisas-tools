@@ -61,7 +61,16 @@ struct SettingsView: View {
             SettingRow(label: "Background", icon: "rectangle.fill") { ColorChooser(hex: $settings.bgTint, first: settings.defaultBackground) }
             SettingRow(label: "Squares", icon: "square.grid.2x2") { ColorChooser(hex: $settings.tileTint, first: "#FFFFFF") }
             SettingRow(label: "Accent", icon: "paintbrush.pointed") { ColorChooser(hex: $settings.accent, first: "#8E8E93") }
-            SettingRow(label: "Mirror frame", icon: ToolID.mirror.symbol) { ColorChooser(hex: $settings.mirrorFrame, first: AppSettings.defaultMirrorFrame) }
+            SettingRow(label: "Mirror", icon: ToolID.mirror.symbol) {
+                Seg(options: [(false, "Camera"), (true, "Fancy")], selection: $settings.mirrorFancy, symbols: ["camera", "sparkles"])
+            }
+            SettingRow(label: "Mirror frame", icon: "square.dashed") {
+                if settings.mirrorFancy {
+                    ColorChooser(hex: $settings.mirrorFrame, first: AppSettings.defaultMirrorFrame)
+                } else {
+                    ColorChooser(hex: $settings.cameraFrame, first: AppSettings.defaultCameraFrame, choices: AppSettings.cameraFrameChoices)
+                }
+            }
             SettingRow(label: "See-through", icon: "drop") {
                 Slider(value: $settings.transparency, in: 0...1).controlSize(.small).frame(width: 170)
                 percent(settings.transparency)

@@ -197,6 +197,12 @@ final class AppSettings: ObservableObject {
     /// The colour of the Mirror's ornate frame.
     @Published var mirrorFrame: String { didSet { save("mirrorFrame", mirrorFrame) } }
     static let defaultMirrorFrame = "#C9A227"
+    /// Mirror look: a plain camera view (default) or the fancy hand mirror with sparkles.
+    @Published var mirrorFancy: Bool { didSet { save("mirrorFancy", mirrorFancy) } }
+    /// Border colour of the plain camera view.
+    @Published var cameraFrame: String { didSet { save("cameraFrame", cameraFrame) } }
+    static let defaultCameraFrame = "#1C1C1E"
+    static let cameraFrameChoices = ["#1C1C1E", "#C4C7CE", "#C9A227", "#F2F2F7", "#0A84FF", "#BF5AF2", "#FF375F", "#30D158"]
 
     var cornerRadius: CGFloat { [16, 26, 34][max(0, min(2, corners))] }
     /// How strongly the background tint covers the blur. Higher transparency = more see-through.
@@ -242,6 +248,8 @@ final class AppSettings: ObservableObject {
         }
         toolOrder = order
         mirrorFrame = d.string(forKey: "mirrorFrame") ?? AppSettings.defaultMirrorFrame
+        mirrorFancy = d.object(forKey: "mirrorFancy") as? Bool ?? false
+        cameraFrame = d.string(forKey: "cameraFrame") ?? AppSettings.defaultCameraFrame
         hiddenTools = AppSettings.load("hiddenTools", Set<ToolID>())
     }
 
