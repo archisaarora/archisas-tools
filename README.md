@@ -52,23 +52,27 @@ More pictures are in [`docs/screenshots`](docs/screenshots). Early design mockup
 
 ## Install
 
-**You need:** a Mac running macOS 14 Sonoma or newer, and Apple's Command Line Tools. You don't need Xcode.
+**You need:** a Mac running macOS 14 Sonoma or newer (Apple Silicon or Intel).
 
-1. Install the Command Line Tools if you haven't already (a window pops up; click Install):
-   ```bash
-   xcode-select --install
-   ```
-2. Download the code and install the app:
-   ```bash
-   git clone https://github.com/archisaarora/archisas-tools.git
-   cd archisas-tools
-   ./scripts/install.sh
-   ```
-   This builds the app (about a minute the first time), puts **Archisa Tools.app** in `/Applications` and starts it.
-3. That's it. There's no Dock icon. Hover the notch or press **⌃⌥Space**.
-4. Open Settings (the gear in the middle of the half circle) → General → **Your name**.
+Paste this in Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/archisaarora/archisas-tools/main/scripts/install.sh | bash
+```
+
+It downloads the ready-made app, puts **Archisa Tools.app** in `/Applications` and starts it. You don't need Xcode or any build tools. There's no Dock icon: hover the notch or press **⌃⌥Space**. Then open Settings (the gear in the middle of the half circle) → General → **Your name**.
 
 The first time it runs, it turns on **launch at login** so it's always there. You can turn that off in Settings → General.
+
+### Build it yourself instead
+
+Needs Apple's Command Line Tools (`xcode-select --install`).
+
+```bash
+git clone https://github.com/archisaarora/archisas-tools.git
+cd archisas-tools
+./scripts/install.sh --from-source
+```
 
 ### Optional: the extra formats
 
@@ -138,7 +142,7 @@ Click the gear in the middle of the half circle.
 ## Update, quit, uninstall
 
 ```bash
-git pull && ./scripts/install.sh          # update to the latest code
+./scripts/install.sh                      # update: downloads the newest release (or rerun the curl line)
 pkill -x ArchisaTools                     # quit (or Settings → General → Quit)
 open "/Applications/Archisa Tools.app"    # start again
 ./scripts/uninstall.sh                    # remove the app, its saved data and its permissions
@@ -152,7 +156,7 @@ open "/Applications/Archisa Tools.app"    # start again
 The app is signed locally, so macOS treats each new build as a new app and forgets its permissions. Go to System Settings → Privacy & Security. Remove **Archisa Tools** from Screen Recording and Accessibility with the **–** button, then use the tool again to re-allow it.
 
 **"Archisa Tools can't be opened."**
-This happens if you downloaded a built `.app` instead of building it yourself. Right-click the app, choose **Open**, then **Open** again. Or run:
+This can happen if you downloaded the zip in a browser instead of using the install command. Right-click the app, choose **Open**, then **Open** again. Or run:
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Archisa Tools.app"
 ```
@@ -182,7 +186,8 @@ swift run ArchisaTools --open timer      # open straight to a screen: home, sett
                                          # clipboard, shelf, pdfMerge, pdfSign, convert, compress
 swift run ArchisaTools --snapshot shots  # draw every screen to PNGs in ./shots
 swift run ArchisaTools --selftest        # run 45 checks on sample files, prints PASS/FAIL
-./scripts/build.sh                       # build "build/Archisa Tools.app" without installing
+./scripts/build.sh                       # build "build/Archisa Tools.app" (add --universal for Intel + Apple Silicon)
+./scripts/release.sh                     # build universal, zip it and publish a GitHub release for install.sh
 ```
 
 ```

@@ -24,13 +24,14 @@ enum TextGrab {
 
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main ?? NSScreen.screens[0]
-        Task {
+        // Stays on the main thread (the screen object belongs to it); the capture itself runs in the background.
+        Task { @MainActor in
             guard let image = await capture(screen) else {
                 PanelController.shared.showToast(Toast(title: "Couldn't capture the screen",
                                                        detail: "Check Screen Recording permission in Settings."))
                 return
             }
-            await MainActor.run { showOverlay(screen: screen, image: image) }
+            showOverlay(screen: screen, image: image)
         }
     }
 

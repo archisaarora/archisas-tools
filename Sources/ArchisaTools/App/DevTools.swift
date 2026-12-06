@@ -167,13 +167,15 @@ enum DevTools {
             return out.lastPathComponent
         }
         await check("docx → markdown") {
-            let styled = NSMutableAttributedString()
-            styled.append(NSAttributedString(string: "Trip Plan\n", attributes: [.font: NSFont.boldSystemFont(ofSize: 24)]))
-            styled.append(NSAttributedString(string: "Pack the ", attributes: [.font: NSFont.systemFont(ofSize: 12)]))
-            styled.append(NSAttributedString(string: "passport", attributes: [.font: NSFont.boldSystemFont(ofSize: 12)]))
-            styled.append(NSAttributedString(string: " and charger.\n", attributes: [.font: NSFont.systemFont(ofSize: 12)]))
             let docx = dir.appendingPathComponent("trip.docx")
-            try await MainActor.run { try Converter.writeRich(styled, ext: "docx", out: docx) }
+            try await MainActor.run {
+                let styled = NSMutableAttributedString()
+                styled.append(NSAttributedString(string: "Trip Plan\n", attributes: [.font: NSFont.boldSystemFont(ofSize: 24)]))
+                styled.append(NSAttributedString(string: "Pack the ", attributes: [.font: NSFont.systemFont(ofSize: 12)]))
+                styled.append(NSAttributedString(string: "passport", attributes: [.font: NSFont.boldSystemFont(ofSize: 12)]))
+                styled.append(NSAttributedString(string: " and charger.\n", attributes: [.font: NSFont.systemFont(ofSize: 12)]))
+                try Converter.writeRich(styled, ext: "docx", out: docx)
+            }
             let out = try await Converter.convert(docx, to: Converter.documentFormats.first { $0.ext == "md" }!, destination: dir)
             let md = try String(contentsOf: out, encoding: .utf8)
             guard md.contains("# Trip Plan"), md.contains("**passport**") else { throw ConvertError("got: \(md)") }
