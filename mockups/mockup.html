@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Archisa Tools — mockups</title>
+<style>
+  :root{
+    --bg: rgba(22,22,28,.52);
+    --widget: rgba(255,255,255,.075);
+    --widget-hi: rgba(255,255,255,.13);
+    --stroke: rgba(255,255,255,.14);
+    --accent: #0A84FF;
+    --accent-soft: rgba(10,132,255,.22);
+    --orange: #FF9F0A;
+    --text: rgba(255,255,255,.94);
+    --text2: rgba(255,255,255,.6);
+    --text3: rgba(255,255,255,.38);
+    --r-panel: 30px;
+    --r-card: 18px;
+  }
+  body.purple{
+    --bg: rgba(52,26,80,.46);
+    --widget: rgba(214,170,255,.10);
+    --widget-hi: rgba(214,170,255,.18);
+    --stroke: rgba(230,200,255,.2);
+    --accent: #BF5AF2;
+    --accent-soft: rgba(191,90,242,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1512px;height:982px;overflow:hidden}
+  body{
+    font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;
+    color:var(--text);-webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(circle at 18% 28%, #ff6a3d 0, transparent 38%),
+      radial-gradient(circle at 82% 18%, #7a5cff 0, transparent 44%),
+      radial-gradient(circle at 62% 84%, #00a8ff 0, transparent 44%),
+      radial-gradient(circle at 8% 92%, #ff3d9a 0, transparent 40%),
+      radial-gradient(circle at 45% 45%, #3b2a8a 0, transparent 60%),
+      #140c2e;
+    position:relative;
+  }
+  .num-font{font-variant-numeric:tabular-nums}
+  .menubar{position:absolute;top:0;left:0;right:0;height:34px;display:flex;align-items:center;
+    padding:0 18px;font-size:13.5px;font-weight:500;gap:20px;z-index:5;
+    background:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.08));backdrop-filter:blur(20px)}
+  .menubar b{font-weight:700}
+  .menubar .right{margin-left:auto;display:flex;gap:18px;align-items:center}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:200px;height:34px;
+    background:#000;border-radius:0 0 13px 13px;z-index:20}
+  .notch .cam{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:9px;height:9px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#2b3a55,#05070c 70%)}
+
+  .panel{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:10;
+    background:var(--bg);backdrop-filter:blur(44px) saturate(190%);
+    border:0.5px solid var(--stroke);border-top:none;border-radius:0 0 var(--r-panel) var(--r-panel);
+    box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.06);
+    padding:46px 20px 20px}
+  .panel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 46px)}
+  .bar{display:flex;align-items:center;margin-bottom:14px;position:relative;height:28px}
+  .bar .title{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:650;letter-spacing:.1px}
+  .tbtn{font-size:12px;font-weight:550;color:var(--text2);padding:5px 11px;border-radius:9px;background:var(--widget);border:.5px solid var(--stroke)}
+  .spacer{flex:1}
+
+  .grid{display:grid;grid-template-columns:repeat(4,128px);gap:10px}
+  .tile{height:128px;border-radius:20px;background:var(--widget);border:.5px solid var(--stroke);
+    padding:12px 13px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+  .tile .name{font-size:13px;font-weight:600}
+  .tile .st{font-size:11px;color:var(--text2);line-height:1.35}
+  .tile .key{font-size:10.5px;color:var(--text3)}
+  .tile.live{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+
+  .card{background:var(--widget);border:.5px solid var(--stroke);border-radius:var(--r-card);padding:14px;position:relative}
+  .card h3{font-size:13px;font-weight:650;display:flex;align-items:center;gap:8px}
+  .sub{font-size:11.5px;color:var(--text2)}
+  .tiny{font-size:10.5px;color:var(--text3)}
+  .btn{font-size:12.5px;font-weight:600;padding:8px 16px;border-radius:11px;background:var(--accent);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2);display:inline-flex;gap:7px;align-items:center}
+  .btn.ghost{background:var(--widget-hi);box-shadow:inset 0 0 0 .5px var(--stroke);color:var(--text)}
+  .pill{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--widget-hi);color:var(--text2);border:.5px solid var(--stroke)}
+  .kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:600;
+    background:rgba(255,255,255,.12);border:.5px solid var(--stroke);box-shadow:0 1px 0 rgba(0,0,0,.4);color:var(--text)}
+
+  .file{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px}
+  .doc{width:54px;height:68px;position:relative;border-radius:6px;background:linear-gradient(#fff,#e9ecf2);
+    clip-path:polygon(0 0,72% 0,100% 22%,100% 100%,0 100%)}
+  .doc::after{content:"";position:absolute;top:0;right:0;width:28%;height:22%;background:#c9ced8;border-bottom-left-radius:5px}
+  .doc .lines{position:absolute;left:9px;right:9px;top:22px;height:26px;background:repeating-linear-gradient(#c7ccd6 0 2px,transparent 2px 6px)}
+  .doc .badge{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);font-size:9px;font-weight:800;letter-spacing:.3px;padding:2px 5px;border-radius:4px;color:#fff;background:#FF3B30}
+  .docwrap{filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+  .fname{font-size:11.5px;font-weight:500;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.6);line-height:1.25}
+  .img-thumb{width:64px;height:50px;border-radius:7px;border:2px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.4);
+    background:linear-gradient(160deg,#ffb36b 0%,#ff6a88 45%,#5b4bff 100%);position:relative;overflow:hidden}
+  .img-thumb::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-30%;height:60%;border-radius:50%;background:#2d1b5e}
+
+  .page{width:62px;height:80px;border-radius:5px;background:#f7f8fa;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.3);padding:8px 7px;outline:2px solid transparent;outline-offset:2px}
+  .page .h{height:5px;width:60%;background:#9aa3b5;border-radius:2px;margin-bottom:5px}
+  .page .l{height:26px;background:repeating-linear-gradient(#d3d8e1 0 2px,transparent 2px 5px)}
+  .page .fig{height:16px;margin-top:4px;border-radius:2px;background:#dfe6f3}
+  .page .n{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:10px;color:var(--text3)}
+  .page.sel{outline-color:var(--accent)} .page.selB{outline-color:var(--orange)}
+  .page .chk{position:absolute;top:-7px;right:-7px;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px rgba(20,20,26,.9)}
+  .page.selB .chk{background:var(--orange)}
+  .page.dim{opacity:.55}
+  .pages{display:grid;gap:24px 14px;padding:12px 6px 18px}
+
+  .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid rgba(255,255,255,.07);font-size:12.5px}
+  .row:last-child{border-bottom:none}
+  .toggle{width:38px;height:22px;border-radius:999px;background:#34C759;position:relative;margin-left:auto}
+  .toggle::after{content:"";position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .slider{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.16);position:relative;margin-left:10px}
+  .slider i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--accent)}
+  .slider b{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .sw{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35)}
+  .sw.on{box-shadow:0 0 0 2px rgba(20,20,26,.9),0 0 0 4px #fff}
+  .seg{display:flex;background:rgba(0,0,0,.25);border-radius:9px;padding:2px;margin-left:auto;border:.5px solid var(--stroke)}
+  .seg span{font-size:11.5px;padding:4px 11px;border-radius:7px;color:var(--text2)}
+  .seg span.on{background:var(--widget-hi);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .opt{padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.07);border:.5px solid var(--stroke)}
+  .opt b{font-size:13.5px;font-weight:700;display:block}
+  .opt span{font-size:10.5px;color:var(--text3)}
+  .opt.on{background:var(--accent);border-color:transparent}
+  .opt.on span{color:rgba(255,255,255,.85)}
+
+  .caption{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:60;
+    background:rgba(0,0,0,.42);backdrop-filter:blur(20px);border:.5px solid rgba(255,255,255,.15);
+    padding:10px 18px;border-radius:14px;font-size:13.5px;color:#fff;display:flex;gap:12px;align-items:center;white-space:nowrap}
+  .caption .num{font-weight:700;color:rgba(255,255,255,.55)}
+  .cursor{position:absolute;z-index:55;width:22px;height:30px}
+  .desk-icons{position:absolute;right:34px;top:70px;display:flex;flex-direction:column;gap:22px;align-items:center}
+  .window{position:absolute;border-radius:22px;z-index:1;background:rgba(40,40,48,.55);backdrop-filter:blur(40px);border:.5px solid rgba(255,255,255,.15);box-shadow:0 30px 70px rgba(0,0,0,.45)}
+  .window .tl{display:flex;gap:8px;padding:16px;align-items:center}
+  .window .tl i{width:12px;height:12px;border-radius:50%;background:#FF5F57}
+  .window .tl i:nth-child(2){background:#FEBC2E}.window .tl i:nth-child(3){background:#28C840}
+  .finder .side{position:absolute;left:10px;top:48px;bottom:10px;width:150px;border-radius:14px;background:rgba(255,255,255,.05);padding:12px;font-size:12px;color:var(--text2);line-height:2}
+  .finder .fgrid{position:absolute;left:180px;top:60px;display:grid;grid-template-columns:repeat(3,110px);gap:22px}
+  .screen{display:none}.screen.show{display:block}
+  .hint-pill{position:absolute;top:40px;left:50%;transform:translateX(-50%);z-index:12;width:64px;height:22px;border-radius:999px;
+    background:rgba(255,255,255,.16);backdrop-filter:blur(18px);border:.5px solid rgba(255,255,255,.28);display:grid;place-items:center}
+  .hint-pill i{width:8px;height:8px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:translateY(-2px) rotate(45deg);border-radius:1px}
+  .glow{box-shadow:0 0 0 1.5px var(--accent),0 30px 80px rgba(0,0,0,.45)!important}
+  .ring-item{position:absolute;width:84px;height:84px;border-radius:50%;z-index:40;transform:translate(-50%,-50%);
+    background:rgba(30,30,38,.5);backdrop-filter:blur(28px) saturate(180%);border:.5px solid rgba(255,255,255,.22);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .ring-item b{font-size:14px;font-weight:700;letter-spacing:.3px}
+  .ring-item span{font-size:9.5px;color:var(--text2)}
+  .ring-item.hot{background:var(--accent);width:98px;height:98px}
+  .ring-item.hot span{color:rgba(255,255,255,.85)}
+  .ring-item.na{opacity:.4}
+  .clip{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;font-size:12.5px}
+  .clip:nth-child(odd){background:rgba(255,255,255,.035)}
+  .clip .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .clip .k{font-size:10.5px;color:var(--text3);width:70px;text-align:right}
+  .clip .tag{font-size:9.5px;font-weight:700;letter-spacing:.4px;color:var(--text3);width:40px}
+  .clip.on{background:var(--accent-soft)!important;box-shadow:inset 0 0 0 .5px var(--accent)}
+  .sig{font-family:"Snell Roundhand","Apple Chancery",cursive;font-size:34px;color:#1b2a6b;font-weight:600}
+  .slide{position:absolute;left:60px;right:60px;top:70px;bottom:40px;background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:46px 56px;color:#1d1d1f}
+  .slide .t1{font-size:30px;font-weight:700;margin-bottom:22px}
+  .slide .body{font-size:17px;line-height:1.65;color:#333}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-cursor" viewBox="0 0 22 30"><path d="M2 2v22l6-5.5 4 9 3.6-1.6-4-8.8H20z" fill="#000" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M12 1v22M1 12h22" stroke="#fff" stroke-width="2.2"/><path d="M12 1v22M1 12h22" stroke="#000" stroke-width=".8"/></symbol>
+</defs></svg>
+
+<div class="menubar">
+  <b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span>
+  <div class="right"><span>Wi‑Fi</span><span>100%</span><span>Sat Dec 5&nbsp;&nbsp;9:41 AM</span></div>
+</div>
+<div class="notch" id="notch"><div class="cam"></div></div>
+
+<!-- HOVER -->
+<div class="screen" id="s-hover">
+  <div class="desk-icons">
+    <div class="file"><div class="docwrap"><div class="doc"><div class="lines"></div><div class="badge">PDF</div></div></div><div class="fname">Lecture-Notes.pdf</div></div>
+    <div class="file"><div class="img-thumb"></div><div class="fname">IMG_2041.HEIC</div></div>
+  </div>
+  <div class="hint-pill"><i></i></div>
+  <svg class="cursor" style="left:770px;top:24px"><use href="#i-cursor"/></svg>
+  <div class="caption"><span class="num">01</span>Hover near the notch to show the arrow. Pull down or press <span class="kbd">⌃</span><span class="kbd">⌥</span><span class="kbd">Space</span></div>
+</div>
+
+<!-- HOME GRID -->
+<div class="screen" id="s-home">
+  <div class="panel">
+    <div class="bar"><span class="tiny" style="font-size:11.5px">8 tools</span><div class="title">Archisa Tools</div><span class="spacer"></span><span class="tbtn">Settings</span></div>
+    <div class="grid">
+      <div class="tile live"><div><div class="num-font" style="font-size:28px;font-weight:600;letter-spacing:-.5px">18:42</div><div class="st">Focus · 2 of 4</div></div><div class="name">Timer</div></div>
+      <div class="tile"><div class="key">⌃⌥G</div><div><div class="st">Copy text from screen</div><div class="name" style="margin-top:3px">Text Grab</div></div></div>
+      <div class="tile"><div class="st" style="font-size:11.5px;color:var(--text)">“Office hours moved to Thursday 3pm in…”</div><div class="name">Clipboard</div></div>
+      <div class="tile"><div style="display:flex;gap:5px">
+          <div style="width:28px;height:28px;border-radius:7px;background:linear-gradient(160deg,#ffb36b,#ff6a88 45%,#5b4bff)"></div>
+          <div style="width:28px;height:28px;border-radius:7px;background:#f4f5f8"></div>
+          <div style="width:28px;height:28px;border-radius:7px;border:1.2px dashed rgba(255,255,255,.3)"></div></div>
+        <div><div class="st">2 of 3</div><div class="name" style="margin-top:3px">Shelf</div></div></div>
+      <div class="tile"><div class="st">Pick pages, any order</div><div class="name">PDF Merge</div></div>
+      <div class="tile"><div class="st">Signature saved</div><div class="name">PDF Sign</div></div>
+      <div class="tile"><div class="st">Images, video, audio, docs</div><div class="name">Convert</div></div>
+      <div class="tile"><div class="st">Shrink to a size limit</div><div class="name">Compress</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:14px;font-size:11px;color:var(--text3);padding:0 2px">
+      Hold a square to rearrange
+      <span class="spacer"></span><span class="kbd">⇧</span>&nbsp;while dragging a file to convert
+    </div>
+  </div>
+  <div class="caption"><span class="num">02</span>Home: a grid of tool squares. Each one shows its live state, and you can rearrange them</div>
+</div>
+
+<!-- TIMER pomodoro -->
+<div class="screen" id="s-timer">
+  <div class="panel" style="width:620px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">Timer</div><span class="spacer"></span><div class="seg" style="margin:0"><span class="on">Pomodoro</span><span>Timer</span></div></div>
+    <div style="display:grid;grid-template-columns:230px 1fr;gap:12px">
+      <div class="card" style="display:flex;flex-direction:column;align-items:center;padding:20px">
+        <div style="width:180px;height:180px;border-radius:50%;background:conic-gradient(var(--accent) 0 75%,rgba(255,255,255,.1) 75% 100%);display:grid;place-items:center">
+          <div style="width:166px;height:166px;border-radius:50%;background:rgba(20,18,34,.88);display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div class="num-font" style="font-size:40px;font-weight:300;letter-spacing:-1px">18:42</div>
+            <div class="sub" style="margin-top:2px">Focus</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:16px">
+          <span style="width:22px;height:6px;border-radius:3px;background:var(--accent)"></span><span style="width:22px;height:6px;border-radius:3px;background:var(--accent);opacity:.55"></span><span style="width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.15)"></span><span style="width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.15)"></span>
+        </div>
+        <div class="tiny" style="margin-top:7px">Session 2 of 4, then a long break</div>
+      </div>
+      <div class="card">
+        <div class="row">Focus<div class="seg"><span>15</span><span class="on">25</span><span>45</span><span>50</span></div><span class="tiny" style="width:22px">min</span></div>
+        <div class="row">Short break<div class="seg"><span>3</span><span class="on">5</span><span>10</span></div><span class="tiny" style="width:22px">min</span></div>
+        <div class="row">Long break<div class="seg"><span class="on">15</span><span>20</span><span>30</span></div><span class="tiny" style="width:22px">min</span></div>
+        <div class="row">Show countdown by the notch<div class="toggle"></div></div>
+        <div class="row">Chime when done<div class="toggle"></div></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><div class="btn ghost" style="flex:1;justify-content:center">Reset</div><div class="btn ghost" style="flex:1;justify-content:center">Skip</div><div class="btn" style="flex:2;justify-content:center">Pause</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="caption"><span class="num">03</span>Timer, Pomodoro mode: focus and break cycles you can tune</div>
+</div>
+
+<!-- TIMER plain -->
+<div class="screen" id="s-timer2">
+  <div class="panel" style="width:620px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">Timer</div><span class="spacer"></span><div class="seg" style="margin:0"><span>Pomodoro</span><span class="on">Timer</span></div></div>
+    <div class="card" style="text-align:center;padding:22px 14px 16px">
+      <div class="num-font" style="font-size:64px;font-weight:200;letter-spacing:-2px">00:10:00</div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px">
+        <div class="opt"><b>1</b><span>min</span></div><div class="opt"><b>5</b><span>min</span></div><div class="opt on"><b>10</b><span>min</span></div>
+        <div class="opt"><b>15</b><span>min</span></div><div class="opt"><b>30</b><span>min</span></div><div class="opt"><b>1</b><span>hour</span></div>
+      </div>
+      <div class="tiny" style="margin-top:12px">Or type a time like “7m” or “1h 20”</div>
+      <div style="display:flex;gap:8px;margin-top:12px"><div class="btn ghost" style="flex:1;justify-content:center">Reset</div><div class="btn" style="flex:2;justify-content:center">Start</div></div>
+    </div>
+  </div>
+  <div class="caption"><span class="num">04</span>Timer, plain mode: tap a preset or type a time</div>
+</div>
+
+<!-- TIMER live in notch -->
+<div class="screen" id="s-timerlive">
+  <div class="desk-icons">
+    <div class="file"><div class="docwrap"><div class="doc"><div class="lines"></div><div class="badge">PDF</div></div></div><div class="fname">Lecture-Notes.pdf</div></div>
+  </div>
+  <div class="caption"><span class="num">05</span>With the panel closed, a running timer stays visible beside the notch</div>
+</div>
+
+<!-- TEXT GRAB -->
+<div class="screen" id="s-grab">
+  <div class="window" style="left:250px;top:110px;width:1010px;height:640px;background:rgba(245,245,247,.97)">
+    <div class="tl"><i></i><i></i><i></i><span style="color:#333;font-size:13px;font-weight:600;margin-left:12px">Lecture 7 — Market Equilibrium.pdf</span></div>
+    <div class="slide"><div class="t1">Market Equilibrium</div>
+      <div class="body">
+        <p>• Equilibrium occurs where quantity supplied equals quantity demanded.</p>
+        <p>• A price above equilibrium creates a surplus; a price below creates a shortage.</p>
+        <p>• Shifts in demand move along the supply curve, changing both price and quantity.</p>
+        <p style="margin-top:14px">• Price ceilings and floors prevent the market from clearing.</p>
+      </div>
+      <div style="position:absolute;right:56px;bottom:40px;width:250px;height:170px;border-left:2px solid #333;border-bottom:2px solid #333">
+        <div style="position:absolute;left:10px;top:10px;width:260px;height:2px;background:#0A84FF;transform-origin:left;transform:rotate(30deg)"></div>
+        <div style="position:absolute;left:10px;bottom:10px;width:260px;height:2px;background:#FF453A;transform-origin:left;transform:rotate(-30deg)"></div>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.45);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,358px 220px,358px 436px,1040px 436px,1040px 220px,358px 220px)"></div>
+  <div style="position:absolute;left:358px;top:220px;width:682px;height:216px;z-index:31;border:1.5px solid #fff;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.35)"></div>
+  <div style="position:absolute;left:958px;top:444px;z-index:31;font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff" class="num-font">682 × 216</div>
+  <svg class="cursor" style="left:1028px;top:424px;width:24px;height:24px"><use href="#i-cross"/></svg>
+  <div style="position:absolute;top:46px;left:50%;transform:translateX(-50%);z-index:40;font-size:12.5px;padding:8px 14px;border-radius:12px;background:rgba(20,20,26,.6);backdrop-filter:blur(20px);border:.5px solid rgba(255,255,255,.18);white-space:nowrap;display:flex;gap:6px;align-items:center">
+    Drag a box around text &nbsp;·&nbsp; <span class="kbd">esc</span> cancel &nbsp;·&nbsp; hold <span class="kbd">⌥</span> to keep line breaks
+  </div>
+  <div class="caption"><span class="num">06</span>Text Grab: press <span class="kbd">⌃</span><span class="kbd">⌥</span><span class="kbd">G</span> then drag a box around any text, even in images or locked PDFs</div>
+</div>
+
+<!-- TEXT GRAB done -->
+<div class="screen" id="s-grabdone">
+  <div class="window" style="left:250px;top:110px;width:1010px;height:640px;background:rgba(245,245,247,.97)">
+    <div class="tl"><i></i><i></i><i></i><span style="color:#333;font-size:13px;font-weight:600;margin-left:12px">Lecture 7 — Market Equilibrium.pdf</span></div>
+    <div class="slide"><div class="t1">Market Equilibrium</div>
+      <div class="body">
+        <p>• Equilibrium occurs where quantity supplied equals quantity demanded.</p>
+        <p>• A price above equilibrium creates a surplus; a price below creates a shortage.</p>
+        <p>• Shifts in demand move along the supply curve, changing both price and quantity.</p>
+        <p style="margin-top:14px">• Price ceilings and floors prevent the market from clearing.</p>
+      </div>
+    </div>
+  </div>
+  <div class="panel glow" style="width:460px;padding:44px 16px 16px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;position:relative"><b style="font-size:13px">Copied</b><span class="tiny">3 lines · 214 characters</span><span class="spacer"></span><span class="tbtn">Edit</span><span class="tbtn">Undo</span></div>
+    <div class="card" style="font-size:12px;line-height:1.5;color:var(--text2);padding:10px 12px">Equilibrium occurs where quantity supplied equals quantity demanded. A price above equilibrium creates a surplus; a price below creates a shortage. Shifts in demand move…</div>
+  </div>
+  <div class="caption"><span class="num">07</span>Let go and the text is on your clipboard. A small confirmation drops from the notch</div>
+</div>
+
+<!-- CLIPBOARD -->
+<div class="screen" id="s-clip">
+  <div class="panel" style="width:640px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">Clipboard</div><span class="spacer"></span><span class="tiny">⌃⌥V</span></div>
+    <div style="font-size:12.5px;padding:9px 12px;border-radius:11px;background:rgba(0,0,0,.25);border:.5px solid var(--stroke);color:var(--text3);margin-bottom:10px">Search</div>
+    <div class="tiny" style="padding:4px 12px;letter-spacing:.4px;font-weight:600">PINNED</div>
+    <div>
+      <div class="clip"><span class="tag">TEXT</span><span class="t">Student ID: 2049 1183</span><span class="k">⌘1</span></div>
+      <div class="clip"><span class="tag">LINK</span><span class="t" style="color:#64D2FF">calendly.com/office-hours/15min</span><span class="k">⌘2</span></div>
+    </div>
+    <div class="tiny" style="padding:12px 12px 4px;letter-spacing:.4px;font-weight:600">RECENT</div>
+    <div>
+      <div class="clip on"><span class="tag">TEXT</span><span class="t">Office hours moved to Thursday 3pm in room 214</span><span class="k">just now</span></div>
+      <div class="clip"><span class="tag">TEXT</span><span class="t">Equilibrium occurs where quantity supplied equals quantity demanded. A price above…</span><span class="k">2 min</span></div>
+      <div class="clip"><span class="tag">IMAGE</span><span class="t" style="display:flex;align-items:center;gap:8px"><span style="width:34px;height:22px;border-radius:4px;background:linear-gradient(160deg,#ffb36b,#ff6a88 45%,#5b4bff)"></span>Screenshot 1440 × 900</span><span class="k">8 min</span></div>
+      <div class="clip"><span class="tag">COLOR</span><span class="t" style="display:flex;align-items:center;gap:8px"><span style="width:14px;height:14px;border-radius:4px;background:#0A84FF"></span>#0A84FF</span><span class="k">20 min</span></div>
+      <div class="clip"><span class="tag">LINK</span><span class="t" style="color:#64D2FF">docs.google.com/document/d/1xQ…/edit</span><span class="k">1 hr</span></div>
+      <div class="clip"><span class="tag">FILE</span><span class="t">Assignment-3.pdf</span><span class="k">2 hr</span></div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:11px;color:var(--text3);padding:0 4px">
+      <span class="kbd">↩</span>&nbsp;paste <span style="width:10px"></span><span class="kbd">⌘</span><span class="kbd">P</span>&nbsp;pin <span class="spacer"></span>Keeps last 50 · skips passwords
+    </div>
+  </div>
+  <div class="caption"><span class="num">08</span>Clipboard: everything you've copied, searchable, with pins for things you paste often</div>
+</div>
+
+<!-- PDF MERGE -->
+<div class="screen" id="s-pdf">
+  <div class="panel" style="width:1060px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">PDF Merge</div><span class="spacer"></span></div>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:12px">
+      <div class="card">
+        <h3><span style="width:20px;height:20px;border-radius:6px;background:var(--accent);display:grid;place-items:center;font-size:11px">A</span>Lecture-Notes.pdf
+          <span class="sub" style="font-weight:400">12 pages · 4 selected</span><span class="spacer"></span><span class="pill">All</span><span class="pill">None</span></h3>
+        <div class="pages" id="pagesA" style="grid-template-columns:repeat(8,62px)"></div>
+      </div>
+      <div class="card">
+        <h3><span style="width:20px;height:20px;border-radius:6px;background:var(--orange);display:grid;place-items:center;font-size:11px">B</span>Assignment-3.pdf
+          <span class="sub" style="font-weight:400">4 pages · 2 selected</span></h3>
+        <div class="pages" id="pagesB" style="grid-template-columns:repeat(4,62px)"></div>
+        <div style="margin:2px 6px 0;height:44px;border-radius:12px;border:1.5px dashed rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text2)">+ Add another PDF</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:14px">
+      <div style="min-width:120px"><h3>Merge order</h3><div class="tiny" style="margin-top:3px">Drag to reorder</div></div>
+      <div id="order" style="display:flex;gap:8px;align-items:center"></div>
+      <span class="spacer"></span>
+      <div style="font-size:12px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.25);border:.5px solid var(--stroke);color:var(--text2)">Merged.pdf</div>
+      <div class="btn">Merge 6 pages</div>
+    </div>
+  </div>
+  <div class="caption"><span class="num">09</span>PDF Merge: click pages to pick them from each file, then drag the strip to set the order</div>
+</div>
+
+<!-- PDF SIGN -->
+<div class="screen" id="s-sign">
+  <div class="panel" style="width:900px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">PDF Sign</div><span class="spacer"></span><span class="tiny">Permission-Form.pdf · page 2 of 2</span></div>
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:12px">
+      <div class="card" style="display:flex;justify-content:center;padding:18px;gap:14px;align-items:flex-start">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="page" style="width:52px;height:68px;opacity:.6"><div class="h"></div><div class="l"></div></div>
+          <div class="page sel" style="width:52px;height:68px"><div class="h"></div><div class="l"></div></div>
+        </div>
+        <div style="width:380px;height:470px;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.35);padding:30px 32px;color:#333;position:relative">
+          <div style="font-size:15px;font-weight:700;margin-bottom:14px;color:#111">Consent &amp; Acknowledgement</div>
+          <div style="height:150px;background:repeating-linear-gradient(#d8dce4 0 2px,transparent 2px 11px)"></div>
+          <div style="height:60px;margin-top:16px;background:repeating-linear-gradient(#d8dce4 0 2px,transparent 2px 11px);width:80%"></div>
+          <div style="position:absolute;left:32px;right:32px;bottom:70px;display:flex;gap:26px;font-size:10px;color:#666">
+            <div style="flex:1.4;border-top:1px solid #999;padding-top:4px">Signature</div>
+            <div style="flex:1;border-top:1px solid #999;padding-top:4px">Date</div>
+          </div>
+          <div style="position:absolute;left:26px;bottom:76px;width:190px;height:54px;border:1.5px solid var(--accent);border-radius:6px;background:rgba(10,132,255,.06);display:flex;align-items:center;padding-left:10px">
+            <span class="sig" style="font-size:26px;white-space:nowrap">Archisa Arora</span>
+            <i style="position:absolute;right:-5px;bottom:-5px;width:9px;height:9px;border-radius:50%;background:#fff;border:1.5px solid var(--accent)"></i>
+            <i style="position:absolute;left:-5px;top:-5px;width:9px;height:9px;border-radius:50%;background:#fff;border:1.5px solid var(--accent)"></i>
+          </div>
+          <div style="position:absolute;left:240px;bottom:82px;font-size:13px;color:#1b2a6b">12/05/2026</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card">
+          <h3>Your signature<span class="spacer"></span><div class="seg" style="margin:0"><span class="on">Draw</span><span>Type</span><span>Photo</span></div></h3>
+          <div style="margin-top:12px;height:90px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative">
+            <span class="sig" style="font-size:38px">Archisa Arora</span>
+            <div style="position:absolute;left:14px;right:14px;bottom:16px;border-top:1px dashed #c3c8d2"></div>
+          </div>
+          <div class="tiny" style="margin-top:8px">Saved on this Mac only · draw with trackpad or mouse</div>
+        </div>
+        <div class="card" style="padding:6px 14px">
+          <div class="row">Add initials<span class="pill" style="margin-left:auto">AA</span></div>
+          <div class="row">Add date<span class="pill" style="margin-left:auto">Today</span></div>
+          <div class="row">Add text box<span class="pill" style="margin-left:auto">Click page</span></div>
+          <div class="row">Fill form fields<div class="toggle"></div></div>
+        </div>
+        <div style="display:flex;gap:8px"><div class="btn ghost" style="flex:1;justify-content:center">Cancel</div><div class="btn" style="flex:1.4;justify-content:center">Save signed PDF</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="caption"><span class="num">10</span>PDF Sign: draw your signature once, then drop it on any page and drag or resize it into place</div>
+</div>
+
+<!-- CONVERT -->
+<div class="screen" id="s-convert">
+  <div class="panel" style="width:860px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">Convert</div><span class="spacer"></span></div>
+    <div style="display:grid;grid-template-columns:250px 1fr;gap:12px">
+      <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px 14px">
+        <div class="img-thumb" style="width:150px;height:112px;border-width:3px;border-radius:12px"></div>
+        <div style="font-size:14px;font-weight:650;margin-top:6px">IMG_2041.HEIC</div>
+        <div class="sub">Image · 4032 × 3024 · 3.2 MB</div>
+        <div class="tiny" style="margin-top:6px">Drop a different file to replace</div>
+      </div>
+      <div class="card">
+        <h3>Convert to</h3>
+        <div id="fmts" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px"></div>
+        <div style="margin-top:12px">
+          <div class="row">Quality<div class="slider"><i style="width:85%"></i><b style="left:85%"></b></div><span style="width:40px;text-align:right;color:var(--text2)">85%</span></div>
+          <div class="row">Resize<div class="seg"><span class="on">Original</span><span>50%</span><span>1080p</span><span>Custom</span></div></div>
+          <div class="row">Save to<div class="seg"><span class="on">Same folder</span><span>Desktop</span><span>Shelf</span></div></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><div class="btn">Convert to JPEG</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="caption"><span class="num">11</span>Convert: drop a file, and it only offers formats that make sense for that file type</div>
+</div>
+
+<!-- COMPRESS -->
+<div class="screen" id="s-compress">
+  <div class="panel" style="width:760px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">Compress</div><span class="spacer"></span></div>
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:12px">
+      <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px 14px">
+        <div class="docwrap"><div class="doc" style="width:70px;height:88px"><div class="lines" style="top:28px;height:34px"></div><div class="badge">PDF</div></div></div>
+        <div style="font-size:13.5px;font-weight:650;margin-top:6px">Lecture-Notes.pdf</div>
+        <div class="sub num-font">18.4 MB · 12 pages</div>
+      </div>
+      <div class="card">
+        <h3>Get it under</h3>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
+          <div class="opt"><b>25 MB</b><span>Email</span></div>
+          <div class="opt"><b>10 MB</b><span>Most portals</span></div>
+          <div class="opt on"><b>5 MB</b><span>Strict uploads</span></div>
+          <div class="opt"><b>Custom</b><span>Type a size</span></div>
+        </div>
+        <div style="margin-top:14px;padding:12px;border-radius:12px;background:rgba(0,0,0,.22);border:.5px solid var(--stroke)">
+          <div style="display:flex;justify-content:space-between;font-size:12px" class="num-font"><span>18.4 MB</span><span style="color:#30D158;font-weight:600">≈ 4.2 MB · 77% smaller</span></div>
+          <div style="height:6px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:8px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:23%;border-radius:4px;background:#30D158"></i></div>
+          <div class="tiny" style="margin-top:8px">Text stays sharp. Images inside are scaled down to 150 dpi.</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><div class="btn ghost">Save as copy</div><div class="btn">Compress</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="caption"><span class="num">12</span>Compress: pick the size limit you need to hit. Works on PDFs, images and videos</div>
+</div>
+
+<!-- RADIAL -->
+<div class="screen" id="s-radial">
+  <div class="window finder" style="left:80px;top:300px;width:560px;height:380px"><div class="tl"><i></i><i></i><i></i></div>
+    <div class="side">Favorites<br>Desktop<br>Documents<br>Downloads<br>AirDrop</div>
+    <div class="fgrid">
+      <div class="file"><div class="docwrap"><div class="doc"><div class="lines"></div><div class="badge">PDF</div></div></div><div class="fname">Resume.pdf</div></div>
+      <div class="file" style="opacity:.35"><div class="img-thumb"></div><div class="fname">IMG_2041.HEIC</div></div>
+      <div class="file"><div class="docwrap"><div class="doc"><div class="lines"></div><div class="badge" style="background:#0A84FF">DOCX</div></div></div><div class="fname">Essay-draft.docx</div></div>
+    </div>
+  </div>
+  <div id="ring"></div>
+  <div style="position:absolute;left:880px;top:470px;transform:translate(-50%,-50%);z-index:41;opacity:.92"><div class="img-thumb" style="width:76px;height:58px"></div></div>
+  <div style="position:absolute;left:880px;top:215px;transform:translateX(-50%);z-index:41;font-size:12.5px;padding:7px 14px;border-radius:999px;background:rgba(0,0,0,.45);backdrop-filter:blur(18px);border:.5px solid rgba(255,255,255,.18);white-space:nowrap">
+    <span class="kbd">⇧</span>&nbsp; IMG_2041.HEIC: release on a format</div>
+  <svg class="cursor" id="rcur"><use href="#i-cursor"/></svg>
+  <div class="caption"><span class="num">13</span>Quick convert: while dragging any file, hold <span class="kbd">⇧</span> to get a ring of formats around the cursor</div>
+</div>
+
+<!-- SHELF DROP -->
+<div class="screen" id="s-shelfdrop">
+  <div class="desk-icons">
+    <div class="file" style="opacity:.35"><div class="docwrap"><div class="doc"><div class="lines"></div><div class="badge">PDF</div></div></div><div class="fname">Resume.pdf</div></div>
+    <div class="file"><div class="img-thumb"></div><div class="fname">IMG_2041.HEIC</div></div>
+  </div>
+  <div class="panel glow" style="width:420px;padding:44px 16px 16px">
+    <div style="display:flex;gap:10px;justify-content:center;position:relative">
+      <div style="flex:1;height:84px;border-radius:16px;background:var(--widget-hi);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:.5px solid var(--stroke)"><div class="img-thumb" style="width:40px;height:30px;border-width:1.5px;border-radius:5px"></div><span class="tiny" style="color:var(--text2)">sunset.png</span></div>
+      <div style="flex:1;height:84px;border-radius:16px;border:1.5px dashed var(--accent);background:var(--accent-soft);display:grid;place-items:center;font-size:12px;font-weight:600">Drop here</div>
+      <div style="flex:1;height:84px;border-radius:16px;border:1.5px dashed rgba(255,255,255,.22)"></div>
+    </div>
+    <div style="text-align:center;font-size:11.5px;color:var(--text2);margin-top:10px;position:relative">Shelf · 1 of 3 used</div>
+  </div>
+  <div style="position:absolute;left:770px;top:222px;z-index:45;opacity:.85;transform:rotate(-4deg)"><div class="docwrap"><div class="doc"><div class="lines"></div><div class="badge">PDF</div></div></div></div>
+  <svg class="cursor" style="left:812px;top:276px"><use href="#i-cursor"/></svg>
+  <div class="caption"><span class="num">14</span>Shelf: drag any file up to the notch and a 3-slot drop zone opens</div>
+</div>
+
+<!-- SHELF -->
+<div class="screen" id="s-shelf">
+  <div class="panel" style="width:640px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">Shelf</div><span class="spacer"></span><span class="tbtn">Clear all</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+      <div class="card" style="height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+        <div class="img-thumb" style="width:92px;height:70px"></div>
+        <div style="text-align:center"><div style="font-size:12.5px;font-weight:600">sunset.png</div><div class="tiny">2.1 MB · 4 min ago</div></div>
+      </div>
+      <div class="card" style="height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+        <div class="docwrap"><div class="doc"><div class="lines"></div><div class="badge">PDF</div></div></div>
+        <div style="text-align:center"><div style="font-size:12.5px;font-weight:600">Resume.pdf</div><div class="tiny">184 KB · just now</div></div>
+      </div>
+      <div style="height:170px;border-radius:var(--r-card);border:1.5px dashed rgba(255,255,255,.2);display:grid;place-items:center;color:var(--text3);font-size:12px">Empty</div>
+    </div>
+    <div style="margin-top:12px;font-size:11px;color:var(--text3);padding:0 4px">Drag a file out of a slot into any app. It leaves the shelf when you do.</div>
+  </div>
+  <div class="caption"><span class="num">15</span>Pull down again later: your parked files are waiting to be dragged where you need them</div>
+</div>
+
+<!-- SETTINGS -->
+<div class="screen" id="s-settings">
+  <div class="panel" style="width:900px">
+    <div class="bar"><span class="tbtn">‹ Tools</span><div class="title">Settings</div><span class="spacer"></span><span class="tbtn">Reset to Mac defaults</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="card">
+        <h3>Appearance</h3>
+        <div class="row">Background tint<div class="swatches" id="sw1"></div></div>
+        <div class="row">Square tint<div class="swatches" id="sw2"></div></div>
+        <div class="row">Accent color<div class="swatches" id="sw3"></div></div>
+        <div class="row">Transparency<div class="slider"><i style="width:55%"></i><b style="left:55%"></b></div><span style="width:36px;text-align:right;color:var(--text2)">55%</span></div>
+        <div class="row">Blur<div class="slider"><i style="width:70%"></i><b style="left:70%"></b></div><span style="width:36px;text-align:right;color:var(--text2)">70%</span></div>
+        <div class="row">Corners<div class="seg"><span>Subtle</span><span class="on">Mac</span><span>Extra round</span></div></div>
+      </div>
+      <div class="card">
+        <h3>Shortcuts &amp; behavior</h3>
+        <div class="row">Open panel<span style="margin-left:auto;display:flex;gap:4px"><span class="kbd">⌃</span><span class="kbd">⌥</span><span class="kbd">Space</span></span></div>
+        <div class="row">Text Grab<span style="margin-left:auto;display:flex;gap:4px"><span class="kbd">⌃</span><span class="kbd">⌥</span><span class="kbd">G</span></span></div>
+        <div class="row">Clipboard<span style="margin-left:auto;display:flex;gap:4px"><span class="kbd">⌃</span><span class="kbd">⌥</span><span class="kbd">V</span></span></div>
+        <div class="row">⇧ ring while dragging files<div class="toggle"></div></div>
+        <div class="row">Launch at login<div class="toggle"></div></div>
+        <div class="row">Shelf auto-clear<div class="seg"><span>Never</span><span class="on">1 hour</span><span>1 day</span></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>Home grid<span class="tiny" style="font-weight:400">Drag to reorder · click to hide</span></h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px" id="chips"></div>
+    </div>
+  </div>
+  <div class="caption"><span class="num">16</span>Settings: colors, transparency, shortcuts, and which squares show on the home grid</div>
+</div>
+
+<script>
+const q = new URLSearchParams(location.search);
+const scr = q.get('s') || 'home';
+if (q.get('theme')) document.body.classList.add(q.get('theme'));
+document.getElementById('s-' + scr).classList.add('show');
+const $ = id => document.getElementById(id);
+
+if (scr === 'timerlive') {
+  const n = $('notch'); n.style.width = '330px';
+  n.innerHTML = `<div class="cam"></div>
+   <div style="position:absolute;left:14px;top:9px;width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--accent) 0 75%,rgba(255,255,255,.18) 75%)"><div style="position:absolute;inset:3px;border-radius:50%;background:#000"></div></div>
+   <div class="num-font" style="position:absolute;right:16px;top:8px;font-size:13.5px;font-weight:600;color:#fff">18:42</div>`;
+}
+
+function page(n, cls, chk){
+  const v = n % 3;
+  return `<div class="page ${cls||''}"><div class="h"></div><div class="l"></div>${v===1?'<div class="fig"></div>':'<div class="l" style="height:16px;margin-top:4px"></div>'}${chk?`<div class="chk">${chk}</div>`:''}<div class="n">${n}</div></div>`;
+}
+if (scr === 'pdf') {
+  const ordA = {1:1,2:2,5:4,9:6}, ordB = {1:3,3:5};
+  let a=''; for(let i=1;i<=12;i++) a += page(i, ordA[i]?'sel':'dim', ordA[i]); $('pagesA').innerHTML = a;
+  let b=''; for(let i=1;i<=4;i++) b += page(i, ordB[i]?'selB':'dim', ordB[i]); $('pagesB').innerHTML = b;
+  $('order').innerHTML = [['A',1],['A',2],['B',1],['A',5],['B',3],['A',9]].map(([d,n])=>
+    `<div style="width:44px;height:56px;border-radius:7px;background:#f4f5f8;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.3);outline:2px solid ${d==='A'?'var(--accent)':'var(--orange)'};outline-offset:1px">
+     <div style="position:absolute;left:6px;right:6px;top:8px;height:24px;background:repeating-linear-gradient(#d3d8e1 0 2px,transparent 2px 5px)"></div>
+     <div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:${d==='A'?'#0A84FF':'#d97f00'}">${d}${n}</div></div>`).join('');
+}
+$('fmts').innerHTML = [['JPEG','Smaller, universal',1],['PNG','Lossless'],['WebP','Web-friendly'],['TIFF','Print / archive'],['PDF','One-page document'],['GIF','Static'],['ICNS','Mac app icon'],['AVIF','Smallest']]
+  .map(([f,d,on])=>`<div class="opt ${on?'on':''}"><b>${f}</b><span>${d}</span></div>`).join('');
+
+const macColors = ['#1C1C1E','#0A84FF','#BF5AF2','#FF375F','#FF453A','#FF9F0A','#FFD60A','#30D158','#64D2FF'];
+const rainbow = 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)';
+const sw = (first, on) => [first,...macColors.slice(1)].map((c,i)=>`<div class="sw ${i===on?'on':''}" style="background:${c}"></div>`).join('') + `<div class="sw" style="background:${rainbow}"></div>`;
+$('sw1').innerHTML = sw('#1C1C1E',0); $('sw2').innerHTML = sw('rgba(255,255,255,.55)',0); $('sw3').innerHTML = sw('#1C1C1E',1);
+$('chips').innerHTML = ['Timer','Text Grab','Clipboard','Shelf','PDF Merge','PDF Sign','Convert','Compress'].map(t=>
+  `<span style="font-size:12px;padding:7px 12px;border-radius:10px;background:var(--widget-hi);border:.5px solid var(--stroke)">${t}</span>`).join('');
+
+{
+  const cx=880, cy=470, R=150;
+  const ring = [['JPEG','Smaller','hot'],['PNG','Lossless'],['WebP','Web'],['PDF','Document'],['TIFF','Archive'],['GIF','Static'],['AVIF','Smallest'],['HEIC','Current','na']];
+  $('ring').innerHTML = ring.map(([f,d,c],i)=>{
+    const ang = -Math.PI/2 + i*2*Math.PI/ring.length - Math.PI/8;
+    return `<div class="ring-item ${c||''}" style="left:${cx+R*Math.cos(ang)}px;top:${cy+R*Math.sin(ang)}px"><b>${f}</b><span>${d}</span></div>`;
+  }).join('') + `<div style="position:absolute;left:${cx-R-60}px;top:${cy-R-60}px;width:${2*R+120}px;height:${2*R+120}px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:radial-gradient(circle,rgba(0,0,0,.18),transparent 70%);z-index:39"></div>`;
+  const a = -Math.PI/2 - Math.PI/8, rc = $('rcur');
+  rc.style.left = (cx + R*Math.cos(a) + 8) + 'px'; rc.style.top = (cy + R*Math.sin(a) + 6) + 'px';
+}
+</script>
+</body>
+</html>
