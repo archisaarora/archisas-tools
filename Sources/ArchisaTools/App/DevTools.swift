@@ -40,6 +40,7 @@ enum DevTools {
             }),
             ("pdfSign-filled", .tool(.pdfSign), { SignModel.shared.open(samples.pdfs[0]); SignModel.shared.placeDate() }),
             ("convert-filled", .tool(.convert), { ConvertModel.shared.load(samples.image) }),
+            ("convert-pdf", .tool(.convert), { ConvertModel.shared.load(samples.pdfs[0]) }),
             ("compress-filled", .tool(.compress), { CompressModel.shared.file = samples.pdfs[0] }),
             ("timer-plain", .tool(.timer), { TimerModel.shared.mode = .plain }),
         ]
@@ -165,17 +166,45 @@ enum DevTools {
             let out = try await Converter.convert(mdURL, to: Converter.documentFormats.first { $0.ext == "docx" }!, destination: dir)
             return out.lastPathComponent
         }
+        await check("docx → markdown") {
+            let styled = NSMutableAttributedString()
+            styled.append(NSAttributedString(string: "Trip Plan\n", attributes: [.font: NSFont.boldSystemFont(ofSize: 24)]))
+            styled.append(NSAttributedString(string: "Pack the ", attributes: [.font: NSFont.systemFont(ofSize: 12)]))
+            styled.append(NSAttributedString(string: "passport", attributes: [.font: NSFont.boldSystemFont(ofSize: 12)]))
+            styled.append(NSAttributedString(string: " and charger.\n", attributes: [.font: NSFont.systemFont(ofSize: 12)]))
+            let docx = dir.appendingPathComponent("trip.docx")
+            try await MainActor.run { try Converter.writeRich(styled, ext: "docx", out: docx) }
+            let out = try await Converter.convert(docx, to: Converter.documentFormats.first { $0.ext == "md" }!, destination: dir)
+            let md = try String(contentsOf: out, encoding: .utf8)
+            guard md.contains("# Trip Plan"), md.contains("**passport**") else { throw ConvertError("got: \(md)") }
+            return md.replacingOccurrences(of: "\n", with: " ⏎ ")
+        }
+        print("SKIP  docx → pages (needs to drive the Pages app; not run in tests)")
         let imagePDF = dir.appendingPathComponent("sample.pdf")
         if let essayPDF {
             await check("pdf pages") { "\(PDFDocument(url: essayPDF)?.pageCount ?? 0) pages" }
             await check("pdf → png") {
-                let out = try await Converter.convert(essayPDF, to: Converter.pdfFormats[0], destination: dir)
+                let out = try await Converter.convert(essayPDF, to: Converter.pdfFormats.first { $0.ext == "png" }!, destination: dir)
                 let n = (try? FileManager.default.contentsOfDirectory(atPath: out.path).count) ?? 1
                 return "\(out.lastPathComponent) (\(n) files)"
             }
             await check("pdf → txt") {
-                let out = try await Converter.convert(essayPDF, to: Converter.pdfFormats[2], destination: dir)
+                let out = try await Converter.convert(essayPDF, to: Converter.pdfFormats.first { $0.ext == "txt" }!, destination: dir)
                 return "\(formatBytes(fileSize(out)))"
+            }
+            for f in ["docx", "rtf", "html"] {
+                await check("pdf → \(f)") {
+                    let out = try await Converter.convert(essayPDF, to: Converter.pdfFormats.first { $0.ext == f }!, destination: dir)
+                    let back = try await MainActor.run { try Converter.loadAttributed(out).string }
+                    guard back.count > 200 else { throw ConvertError("only \(back.count) characters came through") }
+                    return "\(out.lastPathComponent) \(formatBytes(fileSize(out))), \(back.count) characters"
+                }
+            }
+            if Converter.isAvailable(Converter.pdfFormats.first { $0.ext == "mp3" }!) {
+                await check("pdf → mp3 (read aloud)") {
+                    let out = try await Converter.convert(essayPDF, to: Converter.pdfFormats.first { $0.ext == "mp3" }!, destination: dir)
+                    return "\(out.lastPathComponent) \(formatBytes(fileSize(out)))"
+                }
             }
             await check("merge") {
                 await MainActor.run {

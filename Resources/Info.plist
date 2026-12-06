@@ -28,5 +28,7 @@
     <string>NSApplication</string>
     <key>NSScreenCaptureUsageDescription</key>
     <string>Text Grab reads the text inside the box you draw on screen.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Archisa Tools asks Pages to save documents as .pages files when you convert to Pages.</string>
 </dict>
 </plist>

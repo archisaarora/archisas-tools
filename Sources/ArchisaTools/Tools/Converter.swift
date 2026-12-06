@@ -71,12 +71,14 @@ enum Converter {
 
     /// Whether this Mac can make the format right now.
     static func isAvailable(_ format: Format) -> Bool {
+        if format.ext == "pages" { return pagesApp != nil }
         if !format.ffmpeg { return true }
         if format.ext == "webp" && cwebpPath != nil { return true }
         return ffmpegEncoder(for: format.ext) != nil
     }
 
     static func unavailableReason(_ format: Format) -> String {
+        if format.ext == "pages" { return "Needs the Pages app" }
         if format.ext == "webp" { return "brew install webp" }
         return ffmpegPath == nil ? "brew install ffmpeg" : "Not in your ffmpeg"
     }
@@ -109,23 +111,27 @@ enum Converter {
     static let videoFormats = [
         Format(ext: "mp4", label: "MP4", hint: "Plays everywhere"),
         Format(ext: "mov", label: "MOV", hint: "Apple / editing"),
-        Format(ext: "m4a", label: "M4A", hint: "Audio only"),
+        Format(ext: "mp3", label: "MP3", hint: "Just the audio", ffmpeg: true),
+        Format(ext: "m4a", label: "M4A", hint: "Audio, Apple"),
         Format(ext: "gif", label: "GIF", hint: "First 15 seconds"),
         Format(ext: "webm", label: "WebM", hint: "Web video", ffmpeg: true),
-        Format(ext: "mp3", label: "MP3", hint: "Audio only", ffmpeg: true),
     ]
     static let audioFormats = [
+        Format(ext: "mp3", label: "MP3", hint: "Plays everywhere", ffmpeg: true),
         Format(ext: "m4a", label: "M4A", hint: "Small, Apple"),
         Format(ext: "wav", label: "WAV", hint: "Uncompressed"),
         Format(ext: "aiff", label: "AIFF", hint: "Uncompressed, Mac"),
         Format(ext: "caf", label: "CAF", hint: "Core Audio"),
-        Format(ext: "mp3", label: "MP3", hint: "Universal", ffmpeg: true),
         Format(ext: "flac", label: "FLAC", hint: "Lossless", ffmpeg: true),
     ]
     static let pdfFormats = [
-        Format(ext: "png", label: "PNG", hint: "One image per page"),
-        Format(ext: "jpg", label: "JPEG", hint: "One image per page"),
+        Format(ext: "docx", label: "Word", hint: "Editable text"),
+        Format(ext: "rtf", label: "RTF", hint: "Rich text"),
+        Format(ext: "html", label: "HTML", hint: "Web page"),
         Format(ext: "txt", label: "Text", hint: "Just the words"),
+        Format(ext: "png", label: "PNG", hint: "Each page"),
+        Format(ext: "jpg", label: "JPEG", hint: "Each page"),
+        Format(ext: "mp3", label: "MP3", hint: "Read aloud", ffmpeg: true),
     ]
     static let documentFormats = [
         Format(ext: "pdf", label: "PDF", hint: "Ready to share"),
@@ -133,7 +139,10 @@ enum Converter {
         Format(ext: "rtf", label: "RTF", hint: "Rich text"),
         Format(ext: "txt", label: "Text", hint: "Plain text"),
         Format(ext: "html", label: "HTML", hint: "Web page"),
+        Format(ext: "md", label: "Markdown", hint: "Plain text, formatted"),
+        Format(ext: "pages", label: "Pages", hint: "Apple Pages"),
         Format(ext: "odt", label: "ODT", hint: "OpenDocument"),
+        Format(ext: "mp3", label: "MP3", hint: "Read aloud", ffmpeg: true),
     ]
 
     private static func same(_ a: String, _ b: String) -> Bool {
@@ -177,6 +186,13 @@ enum Converter {
                         resize: Resize = .original, destination: URL) async throws -> URL {
         let base = url.deletingPathExtension().lastPathComponent
         let out = uniqueURL(dir: destination, base: base, ext: format.ext)
+        let k = kind(of: url)
+        if format.ext == "pages" { try await exportToPages(url, out: out); return out }
+        if format.ext == "mp3" && (k == .pdf || k == .document) { try await readAloud(url, out: out); return out }
+        if k == .pdf && ["docx", "rtf", "html"].contains(format.ext) {
+            try await MainActor.run { try writeRich(pdfText(url), ext: format.ext, out: out) }
+            return out
+        }
         if format.ffmpeg { return try await ffmpeg(url, format, quality, out) }
 
         switch kind(of: url) {
@@ -460,12 +476,141 @@ enum Converter {
             try printToPDF(text, out: out)
         case "txt":
             try text.string.write(to: out, atomically: true, encoding: .utf8)
+        case "md":
+            try markdown(from: text).write(to: out, atomically: true, encoding: .utf8)
         default:
-            let types: [String: NSAttributedString.DocumentType] = ["docx": .officeOpenXML, "rtf": .rtf, "html": .html, "odt": .openDocument]
-            guard let type = types[ext] else { throw ConvertError("Unsupported format.") }
-            let data = try text.data(from: range, documentAttributes: [.documentType: type])
-            try data.write(to: out)
+            _ = range
+            try writeRich(text, ext: ext, out: out)
         }
+    }
+
+    static func writeRich(_ text: NSAttributedString, ext: String, out: URL) throws {
+        let types: [String: NSAttributedString.DocumentType] = ["docx": .officeOpenXML, "rtf": .rtf, "html": .html, "odt": .openDocument]
+        guard let type = types[ext] else { throw ConvertError("Unsupported format.") }
+        let data = try text.data(from: NSRange(location: 0, length: text.length), documentAttributes: [.documentType: type])
+        try data.write(to: out)
+    }
+
+    /// The text of a PDF with its fonts and styles, page after page.
+    static func pdfText(_ url: URL) throws -> NSAttributedString {
+        guard let doc = PDFDocument(url: url) else { throw ConvertError("Couldn't open the PDF.") }
+        let all = NSMutableAttributedString()
+        for i in 0..<doc.pageCount {
+            guard let page = doc.page(at: i), let text = page.attributedString else { continue }
+            if all.length > 0 { all.append(NSAttributedString(string: "\n\n")) }
+            all.append(text)
+        }
+        guard all.length > 0 else {
+            throw ConvertError("This PDF has no selectable text. It's probably a scan; try Text Grab on it.")
+        }
+        return all
+    }
+
+    /// Turns styled text into Markdown: headings from big fonts, **bold**, *italic*, links and lists.
+    static func markdown(from text: NSAttributedString) -> String {
+        let ns = text.string as NSString
+        var blocks: [String] = []
+        var lastWasList = false
+        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: .byParagraphs) { _, range, _, _ in
+            guard range.length > 0 else { lastWasList = false; return }
+            var line = ""
+            var biggest: CGFloat = 0
+            var allBold = true
+            text.enumerateAttributes(in: range) { attrs, r, _ in
+                var piece = ns.substring(with: r)
+                let font = attrs[.font] as? NSFont
+                let traits = font.map { NSFontManager.shared.traits(of: $0) } ?? []
+                biggest = max(biggest, font?.pointSize ?? 12)
+                let bold = traits.contains(.boldFontMask), italic = traits.contains(.italicFontMask)
+                if !bold && !piece.trimmingCharacters(in: .whitespaces).isEmpty { allBold = false }
+                let trimmed = piece.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty {
+                    var core = trimmed
+                    if italic { core = "*\(core)*" }
+                    if bold { core = "**\(core)**" }
+                    if let link = attrs[.link] { core = "[\(core)](\(link))" }
+                    piece = piece.replacingOccurrences(of: trimmed, with: core)
+                }
+                line += piece
+            }
+            let style = text.attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle
+            if let list = style?.textLists.last {
+                // Drop the list marker Word puts in the text ("•", "1.") and write our own.
+                let body = line.replacingOccurrences(of: #"^\s*(\t?[•◦▪\-–]|\t?\d+[.)])\s*"#, with: "", options: .regularExpression)
+                let numbered = list.markerFormat.rawValue.contains("decimal")
+                let indent = String(repeating: "  ", count: max(0, (style?.textLists.count ?? 1) - 1))
+                let item = indent + (numbered ? "1. " : "- ") + body
+                if lastWasList, let prev = blocks.popLast() { blocks.append(prev + "\n" + item) } else { blocks.append(item) }
+                lastWasList = true
+                return
+            }
+            lastWasList = false
+            let plain = line.replacingOccurrences(of: "**", with: "")
+            if biggest >= 20 { blocks.append("# " + plain) }
+            else if biggest >= 16 { blocks.append("## " + plain) }
+            else if biggest >= 13.5 && allBold { blocks.append("### " + plain) }
+            else { blocks.append(line) }
+        }
+        return blocks.joined(separator: "\n\n") + "\n"
+    }
+
+    // MARK: Pages
+
+    static let pagesBundleIDs = ["com.apple.Pages", "com.apple.iWork.Pages"]
+    static var pagesApp: String? {
+        pagesBundleIDs.first { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+    }
+
+    /// Has Pages open the file and save it as a .pages document (Pages is the only app that can write them).
+    static func exportToPages(_ url: URL, out: URL) async throws {
+        guard let app = pagesApp else { throw ConvertError("Making a Pages file needs the Pages app.") }
+        var input = url
+        var temp: URL?
+        // Pages opens Word, RTF and text directly; anything else goes through Word first.
+        if !["docx", "doc", "rtf", "txt"].contains(url.pathExtension.lowercased()) {
+            let t = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                .appendingPathComponent(url.deletingPathExtension().lastPathComponent + ".docx")
+            try FileManager.default.createDirectory(at: t.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try await MainActor.run { try convertDocument(url, ext: "docx", out: t) }
+            input = t
+            temp = t
+        }
+        defer { if let temp { try? FileManager.default.removeItem(at: temp.deletingLastPathComponent()) } }
+        let script = """
+        on run argv
+            set inFile to POSIX file (item 1 of argv)
+            set outFile to POSIX file (item 2 of argv)
+            tell application id "\(app)"
+                set d to open inFile
+                save d in outFile
+                close d saving no
+            end tell
+        end run
+        """
+        do {
+            try await run("/usr/bin/osascript", ["-e", script, input.path, out.path])
+        } catch {
+            throw ConvertError("Pages couldn't save it. If macOS asked to let Archisa Tools control Pages, allow it in System Settings › Privacy & Security › Automation, then try again.")
+        }
+    }
+
+    // MARK: Read aloud
+
+    /// Reads a PDF or document aloud with the Mac's voice and saves it as an MP3.
+    static func readAloud(_ url: URL, out: URL) async throws {
+        let text: String = kind(of: url) == .pdf
+            ? (PDFDocument(url: url)?.string ?? "")
+            : try await MainActor.run { try loadAttributed(url).string }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw ConvertError("There's no text in this file to read.")
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let txt = dir.appendingPathComponent("text.txt"), aiff = dir.appendingPathComponent("speech.aiff")
+        try text.write(to: txt, atomically: true, encoding: .utf8)
+        try await run("/usr/bin/say", ["-f", txt.path, "-o", aiff.path])
+        _ = try await ffmpeg(aiff, Format(ext: "mp3", label: "MP3", hint: "", ffmpeg: true), 0.85, out)
     }
 
     /// Lays the text out on US Letter pages and saves it as a PDF.
@@ -550,7 +695,8 @@ enum Converter {
                     c.resume()
                 } else {
                     let message = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                    c.resume(throwing: ConvertError("ffmpeg failed: \(message.prefix(200))"))
+                    let name = URL(fileURLWithPath: bin).lastPathComponent
+                    c.resume(throwing: ConvertError("\(name) failed: \(message.prefix(200))"))
                 }
             }
             do { try process.run() } catch { c.resume(throwing: error) }

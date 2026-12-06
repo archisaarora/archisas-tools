@@ -30,12 +30,14 @@ Everything runs on your Mac. Nothing is uploaded anywhere.
 | From | To |
 |---|---|
 | Images | JPEG, HEIC, PNG, TIFF, GIF, BMP, PDF, ICNS (Mac app icon), WebP\*, AVIF\* |
-| Video | MP4, MOV, GIF, M4A (audio only), MP3\*, WebM\* |
-| Audio | M4A, WAV, AIFF, CAF, MP3\*, FLAC\* |
-| PDF | PNG or JPEG pages, plain text |
-| Documents (Word, RTF, Markdown, HTML, text) | PDF, DOCX, RTF, HTML, ODT, TXT |
+| Video | MP4, MOV, MP3\* (just the audio), M4A, GIF, WebM\* |
+| Audio | MP3\*, M4A, WAV, AIFF, CAF, FLAC\* |
+| PDF | Word (DOCX), RTF, HTML, plain text, PNG or JPEG pages, MP3\* (read aloud) |
+| Documents (Word, RTF, Markdown, HTML, text) | PDF, Word (DOCX), RTF, TXT, HTML, Markdown, Pages†, ODT, MP3\* (read aloud) |
 
-\* needs the free add-ons below.
+\* needs the free add-ons below. † needs Apple's free Pages app; the first time, macOS asks to let Archisa Tools control Pages.
+
+"Read aloud" uses your Mac's built-in voice to turn the text into an audio file. PDF to Word/RTF/HTML keeps the text and its styling; scanned PDFs have no text to keep, so use Text Grab on those.
 
 <p>
 <img src="docs/screenshots/pdfMerge-filled.png" width="49%">
@@ -70,7 +72,7 @@ The first time it runs, it turns on **launch at login** so it's always there. Yo
 
 ### Optional: the extra formats
 
-WebP, AVIF, MP3, FLAC and WebM use two free tools from [Homebrew](https://brew.sh):
+WebP, AVIF, MP3 (including read aloud), FLAC and WebM use two free tools from [Homebrew](https://brew.sh):
 
 ```bash
 brew install ffmpeg webp
@@ -179,7 +181,7 @@ swift run ArchisaTools                   # run without installing
 swift run ArchisaTools --open timer      # open straight to a screen: home, settings, timer, textGrab,
                                          # clipboard, shelf, pdfMerge, pdfSign, convert, compress
 swift run ArchisaTools --snapshot shots  # draw every screen to PNGs in ./shots
-swift run ArchisaTools --selftest        # run 40 checks on sample files, prints PASS/FAIL
+swift run ArchisaTools --selftest        # run 45 checks on sample files, prints PASS/FAIL
 ./scripts/build.sh                       # build "build/Archisa Tools.app" without installing
 ```
 
