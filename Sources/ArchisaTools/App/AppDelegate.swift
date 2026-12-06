@@ -17,8 +17,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--open") {
             let name = i + 1 < args.count ? args[i + 1] : "home"
-            let route: Route = name == "home" ? .home : name == "settings" ? .settings : name == "files" ? .files
-                : ToolID(rawValue: name).map { .tool($0) } ?? .home
+            let route: Route = name == "home" ? .home : name == "settings" ? .settings
+                : ToolGroup(rawValue: name).map { .group($0) }
+                ?? ToolID(rawValue: name).map { .tool($0) } ?? .home
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { PanelController.shared.open(route) }
             return
         }

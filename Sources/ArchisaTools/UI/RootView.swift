@@ -36,13 +36,16 @@ struct RootView: View {
     }
 
     /// The home page is a half circle; every other page is a rounded rectangle.
-    private var semicircle: Bool { state.mode == .open && (state.route == .home || state.route == .files) && state.toast == nil }
+    private var semicircle: Bool { state.mode == .open && (state.route == .home || state.route.isGroup) && state.toast == nil }
+
+    /// The Mirror floats on its own, with no panel behind it.
+    private var bare: Bool { state.mode == .open && state.route == .tool(.mirror) && state.toast == nil }
 
     private var expanded: Bool { state.mode == .open || state.mode == .toast || state.mode == .shelfDrop }
 
     private var stack: some View {
         VStack(spacing: 5) {
-            Island(expanded: expanded, semicircle: semicircle) { islandContent }
+            Island(expanded: expanded, semicircle: semicircle, bare: bare) { islandContent }
             if state.mode == .hint {
                 HintArrow()
                     .transition(.asymmetric(insertion: .offset(y: -10).combined(with: .opacity),
@@ -83,12 +86,17 @@ struct RootView: View {
     @ViewBuilder private var routeView: some View {
         switch state.route {
         case .home: HomeView()
-        case .files: FileToolsView()
+        case .group(let g): GroupView(group: g)
         case .settings: SettingsView()
         case .tool(let tool):
             switch tool {
             case .timer: TimerView()
             case .textGrab: TextGrabView()
+            case .nowPlaying: NowPlayingView()
+            case .notes: NotesView()
+            case .keepAwake: KeepAwakeView()
+            case .mirror: MirrorView()
+            case .colorPicker: ColorPickerView()
             case .clipboard: ClipboardView()
             case .shelf: ShelfView()
             case .pdfMerge: PDFMergeView()
@@ -139,14 +147,15 @@ struct Island<Content: View>: View {
     @EnvironmentObject var settings: AppSettings
     let expanded: Bool
     var semicircle = false
+    var bare = false
     @ViewBuilder var content: Content
 
     private var shoulder: CGFloat { UI.shoulder }
 
     var body: some View {
         let n = state.notch
-        let r = expanded ? (semicircle ? UI.semicircleRadius : settings.cornerRadius) : min(10, n.rect.height / 2)
-        let s = expanded ? shoulder : 0
+        let r = bare ? 0 : expanded ? (semicircle ? UI.semicircleRadius : settings.cornerRadius) : min(10, n.rect.height / 2)
+        let s = expanded && !bare ? shoulder : 0
         let shape = NotchShape(bottomRadius: r, shoulder: s)
         VStack(spacing: 0) {
             if expanded { Color.clear.frame(height: n.rect.height + 4) }
@@ -155,9 +164,9 @@ struct Island<Content: View>: View {
         .padding(.horizontal, expanded ? 14 + s : 0)
         .padding(.bottom, expanded ? 14 : 0)
         .frame(minWidth: n.rect.width, minHeight: n.rect.height, alignment: .top)
-        .background(background(radius: r, shoulder: s, notch: n))
+        .background(background(radius: r, shoulder: s, notch: n).opacity(bare ? 0 : 1))
         .clipShape(shape)
-        .overlay(shape.stroke(Color.ink.opacity(expanded ? (UI.light ? 0.08 : 0.16) : 0), lineWidth: 0.5))
+        .overlay(shape.stroke(Color.ink.opacity(expanded && !bare ? (UI.light ? 0.08 : 0.16) : 0), lineWidth: 0.5))
     }
 
     private func background(radius: CGFloat, shoulder: CGFloat, notch: NotchGeometry) -> some View {

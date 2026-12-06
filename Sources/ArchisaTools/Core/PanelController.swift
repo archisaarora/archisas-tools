@@ -306,7 +306,7 @@ final class PanelController {
             if scrollAccum > 12 { scrollAccum = 0; open() }
         case .open:
             // Swipe up on the home grid to put the panel away.
-            guard state.route == .home || state.route == .files, panel.frame.contains(p), !fingersDown else { return }
+            guard state.route == .home || state.route.isGroup, panel.frame.contains(p), !fingersDown else { return }
             scrollAccum += abs(dy)
             if scrollAccum > 40 { scrollAccum = 0; close() }
         default:

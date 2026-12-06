@@ -3,16 +3,24 @@ import SwiftUI
 import Carbon
 
 enum ToolID: String, CaseIterable, Codable, Identifiable, Hashable {
-    case timer, textGrab, clipboard, shelf, pdfMerge, pdfSign, convert, compress
+    // Order here is the default order on the half circle.
+    case timer, nowPlaying, notes, clipboard, shelf, keepAwake, mirror
+    case textGrab, colorPicker
+    case pdfMerge, pdfSign, convert, compress
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .timer: return "Timer"
-        case .textGrab: return "Text Grab"
+        case .nowPlaying: return "Now Playing"
+        case .notes: return "Quick Notes"
         case .clipboard: return "Clipboard"
         case .shelf: return "Shelf"
+        case .keepAwake: return "Keep Awake"
+        case .mirror: return "Mirror"
+        case .textGrab: return "Text Grab"
+        case .colorPicker: return "Color Picker"
         case .pdfMerge: return "PDF Merge"
         case .pdfSign: return "PDF Sign"
         case .convert: return "Convert"
@@ -20,16 +28,27 @@ enum ToolID: String, CaseIterable, Codable, Identifiable, Hashable {
         }
     }
 
-    /// Grouped under "File Tools" instead of sitting on the home half circle.
-    var isFileTool: Bool { [.pdfMerge, .pdfSign, .convert, .compress].contains(self) }
+    /// Tools that live inside a group's half circle instead of on the home one.
+    var group: ToolGroup? {
+        switch self {
+        case .textGrab, .colorPicker: return .screen
+        case .pdfMerge, .pdfSign, .convert, .compress: return .files
+        default: return nil
+        }
+    }
 
     /// A plain SF Symbol, drawn small and in one colour.
     var symbol: String {
         switch self {
         case .timer: return "timer"
-        case .textGrab: return "text.viewfinder"
+        case .nowPlaying: return "music.note"
+        case .notes: return "note.text"
         case .clipboard: return "list.clipboard"
         case .shelf: return "tray"
+        case .keepAwake: return "cup.and.saucer"
+        case .mirror: return "oval.portrait"
+        case .textGrab: return "text.viewfinder"
+        case .colorPicker: return "eyedropper"
         case .pdfMerge: return "doc.on.doc"
         case .pdfSign: return "signature"
         case .convert: return "arrow.triangle.2.circlepath"
@@ -38,12 +57,25 @@ enum ToolID: String, CaseIterable, Codable, Identifiable, Hashable {
     }
 }
 
+/// A group of tools that opens its own half circle.
+enum ToolGroup: String, CaseIterable, Hashable {
+    case screen, files
+
+    var title: String { self == .files ? "File Tools" : "Screen Tools" }
+    var symbol: String { self == .files ? "folder" : "macwindow" }
+    var tools: [ToolID] { ToolID.allCases.filter { $0.group == self } }
+}
+
 enum Route: Hashable {
     case home
-    /// The second half circle: PDF Merge, PDF Sign, Convert and Compress.
-    case files
+    /// A group's half circle (File Tools, Screen Tools).
+    case group(ToolGroup)
     case settings
     case tool(ToolID)
+}
+
+extension Route {
+    var isGroup: Bool { if case .group = self { return true } else { return false } }
 }
 
 /// A global keyboard shortcut, stored with Carbon key codes / modifier masks.
@@ -162,6 +194,9 @@ final class AppSettings: ObservableObject {
     // Home grid
     @Published var toolOrder: [ToolID] { didSet { saveCodable("toolOrder", toolOrder) } }
     @Published var hiddenTools: Set<ToolID> { didSet { saveCodable("hiddenTools", hiddenTools) } }
+    /// The colour of the Mirror's ornate frame.
+    @Published var mirrorFrame: String { didSet { save("mirrorFrame", mirrorFrame) } }
+    static let defaultMirrorFrame = "#C9A227"
 
     var cornerRadius: CGFloat { [16, 26, 34][max(0, min(2, corners))] }
     /// How strongly the background tint covers the blur. Higher transparency = more see-through.
@@ -199,8 +234,14 @@ final class AppSettings: ObservableObject {
         shortMin = d.object(forKey: "shortMin") as? Int ?? 5
         longMin = d.object(forKey: "longMin") as? Int ?? 15
         var order = AppSettings.load("toolOrder", ToolID.allCases)
-        for t in ToolID.allCases where !order.contains(t) { order.append(t) }
+        let missing = ToolID.allCases.filter { !order.contains($0) }
+        if !missing.isEmpty {
+            // New tools from an update: loose ones go before the groups, grouped ones join their group.
+            order = order.filter { $0.group == nil } + missing.filter { $0.group == nil }
+                + order.filter { $0.group != nil } + missing.filter { $0.group != nil }
+        }
         toolOrder = order
+        mirrorFrame = d.string(forKey: "mirrorFrame") ?? AppSettings.defaultMirrorFrame
         hiddenTools = AppSettings.load("hiddenTools", Set<ToolID>())
     }
 

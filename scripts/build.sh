@@ -46,7 +46,14 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 
-# Ad-hoc signature so macOS will run it.
-codesign --force --deep --sign - "$APP" >>"$LOG" 2>&1
+# Sign it. With ./scripts/setup-signing.sh done, every build gets the same signature
+# and macOS keeps its permissions across updates; otherwise an ad-hoc one.
+KC="$HOME/.archisa-tools/signing.keychain-db"
+if [ -f "$KC" ] && security unlock-keychain -p archisa-tools-signing "$KC" 2>>"$LOG" \
+   && codesign --force --deep --keychain "$KC" --sign "Archisa Tools Signing" "$APP" >>"$LOG" 2>&1; then
+    :
+else
+    codesign --force --deep --sign - "$APP" >>"$LOG" 2>&1
+fi
 
 echo "✓ Built $APP"

@@ -6,8 +6,13 @@ import PDFKit
 ///   ArchisaTools --snapshot <folder>   draws every screen to PNGs (no permissions needed)
 ///   ArchisaTools --selftest            exercises the converters, compressor, merge, sign and OCR on sample files
 enum DevTools {
+    /// True while drawing snapshots or running the self-test: the camera and music
+    /// players are left alone so nothing pops up a permission prompt.
+    static var active = false
+
     static func handle(_ args: [String]) -> Bool {
         AppFont.register()
+        active = args.contains("--snapshot") || args.contains("--selftest")
         if let i = args.firstIndex(of: "--snapshot") {
             let dir = URL(fileURLWithPath: i + 1 < args.count ? args[i + 1] : "snapshots")
             let only = i + 2 < args.count ? args[i + 2] : nil
@@ -23,11 +28,42 @@ enum DevTools {
 
     // MARK: Snapshots
 
+    /// Draws both mirrors with a stand-in webcam picture (a 16:9 frame with a head
+    /// and shoulders), to check the framing without a real camera.
+    @MainActor private static func mirrorTest(_ dir: URL) {
+        let w = 1280, h = 720
+        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(CGColor(red: 0.55, green: 0.62, blue: 0.70, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.setFillColor(CGColor(red: 0.25, green: 0.30, blue: 0.45, alpha: 1))   // shoulders
+        ctx.fillEllipse(in: CGRect(x: 640 - 330, y: -260, width: 660, height: 520))
+        ctx.setFillColor(CGColor(red: 0.93, green: 0.76, blue: 0.64, alpha: 1))   // face
+        ctx.fillEllipse(in: CGRect(x: 640 - 115, y: 250, width: 230, height: 290))
+        ctx.setFillColor(CGColor(red: 1, green: 0.3, blue: 0.3, alpha: 1))       // a red mark on the left edge
+        ctx.fill(CGRect(x: 0, y: 0, width: 40, height: h))
+        MirrorFeed.shared.frame = ctx.makeImage()
+        MirrorFeed.shared.status = .authorized
+        let settings = AppSettings.shared
+        for (name, size) in [("mirror-test-small", MirrorView.size), ("mirror-test-big", CGSize(width: 391, height: 575))] {
+            let view = MirrorPiece(size: size, sparkles: 26)
+                .environmentObject(settings)
+                .padding(60)
+                .background(Color(hex: "#3B2F7A"))
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 1
+            if let image = renderer.nsImage, let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
+                try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("\(name).png"))
+            }
+        }
+        exit(0)
+    }
+
     private static func snapshot(to dir: URL, only: String? = nil) {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if only == "mirror-test" { MainActor.assumeIsolated { mirrorTest(dir) }; return }
         let state = PanelController.shared.state
         state.mode = .open
-        var screens: [(String, Route, () -> Void)] = [("home", .home, {}), ("files", .files, {})]
+        var screens: [(String, Route, () -> Void)] = [("home", .home, {}), ("files", .group(.files), {}), ("screen", .group(.screen), {})]
         for tab in 0..<4 { screens.append(("settings-\(tab)", .settings, { state.settingsTab = tab })) }
         screens += ToolID.allCases.map { tool in (tool.rawValue, .tool(tool), {}) }
         // The same pages again with sample files loaded.
@@ -286,6 +322,22 @@ enum DevTools {
             let names = try FileManager.default.contentsOfDirectory(atPath: out.path).sorted()
             guard names.count == 2 else { throw ConvertError("got \(names)") }
             return names.joined(separator: ", ")
+        }
+        await check("color formats") {
+            let hex = ColorPick.hex(NSColor(srgbRed: 1, green: 0.5, blue: 0, alpha: 1)) ?? ""
+            let all = ColorPick.Style.allCases.map { ColorPick.format(hex, $0) }
+            guard all == ["#FF8000", "rgb(255, 128, 0)", "hsl(30, 100%, 50%)"] else { throw ConvertError("got \(all)") }
+            return all.joined(separator: "  ")
+        }
+        await check("keep awake") {
+            await MainActor.run { KeepAwake.shared.start(minutes: 1) }
+            let on = await Shell.output("/usr/bin/pmset", ["-g", "assertions"]) ?? ""
+            await MainActor.run { KeepAwake.shared.stop() }
+            let off = await Shell.output("/usr/bin/pmset", ["-g", "assertions"]) ?? ""
+            guard on.contains("Archisa Tools: Keep Awake"), !off.contains("Archisa Tools: Keep Awake") else {
+                throw ConvertError("sleep block didn't turn on and off")
+            }
+            return "blocks sleep while on, released when off"
         }
         await check("timer parse") {
             let cases = ["7m": 420.0, "1h 20": 4800, "90s": 90, "25": 1500, "1:30": 90, "1h20m": 4800]

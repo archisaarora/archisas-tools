@@ -2,7 +2,7 @@
 
 Everyday tools that live in your MacBook's notch.
 
-Hover the notch and a small arrow appears. Click it, pull down or press **⌃⌥Space**, and a frosted half circle grows out of the notch with your tools on it: Timer, Text Grab, Clipboard, Shelf and **File Tools**. File Tools opens a second half circle with PDF Merge, PDF Sign, Convert and Compress. Pick a tool and the half circle smoothly turns into that tool's panel. Click anywhere else and it slides back up into the notch.
+Hover the notch and a small arrow appears. Click it, pull down or press **⌃⌥Space**, and a frosted half circle grows out of the notch with your tools on it. Two of them are groups that open their own half circle: **Screen Tools** (Text Grab, Color Picker) and **File Tools** (PDF Merge, PDF Sign, Convert, Compress). Pick a tool and the half circle smoothly turns into that tool's panel. Click anywhere else and it slides back up into the notch.
 
 It's yours: put your name in Settings and the panel says **"<your name>'s Tools"**.
 
@@ -16,6 +16,11 @@ Everything runs on your Mac. Nothing is uploaded anywhere.
 
 | Tool | What it does |
 |---|---|
+| **Now Playing** | What's playing in Apple Music or Spotify, with album art, progress, play/pause and skip. macOS asks once to let it talk to the music app. |
+| **Quick Notes** | A scratchpad that saves as you type and stays until you clear it. Copy all in one click. |
+| **Keep Awake** | Stops your Mac sleeping for 30 min, 1, 2 or 4 hours, or with no limit. Choose whether the screen stays on too. The home square counts down while it's on. |
+| **Mirror** | A little ornate hand mirror hangs from the notch with sparkles twinkling around it and your camera in the glass (face and shoulders), to check yourself before a call. Click ⤢ to make it big on the left third of your screen, and ⤡ to send it back to the notch. Pick the frame colour right under it. Nothing is recorded, and the camera turns off when you close it. |
+| **Color Picker** | Click any pixel on screen with the magnifier and its colour is copied as HEX, RGB or HSL. Keeps your last 12 colours. |
 | **Timer** | Pomodoro (focus, short break, long break, with 4 sessions to a long break) or a plain timer. Type times like `7m`, `1h 20` or `1:30`. The countdown can sit right next to the notch while you work, and a chime plays when it's done. |
 | **Text Grab** | Press **⌃⌥G**, drag a box around any text on screen, and it's copied. Works on images, videos, slides and locked PDFs. Hold ⌥ when you let go to keep line breaks. |
 | **Clipboard** | The last 50 things you copied: text, links, colours, files and screenshots. Search, pin favourites, and paste with ↩. **Save** any item to a folder you choose, and it remembers that folder. Open it with **⌃⌥V**. Skips passwords from password managers. |
@@ -40,6 +45,8 @@ Everything runs on your Mac. Nothing is uploaded anywhere.
 "Read aloud" uses your Mac's built-in voice to turn the text into an audio file. PDF to Word/RTF/HTML keeps the text and its styling; scanned PDFs have no text to keep, so use Text Grab on those.
 
 <p>
+<img src="docs/screenshots/mirror.png" width="49%">
+<img src="docs/screenshots/keepAwake.png" width="49%">
 <img src="docs/screenshots/files.png" width="49%">
 <img src="docs/screenshots/convert-pdf.png" width="49%">
 <img src="docs/screenshots/pdfMerge-filled.png" width="49%">
@@ -94,6 +101,8 @@ macOS asks for these the first time you use the tool that needs them:
 |---|---|---|
 | **Screen Recording** | Text Grab (it has to see the screen to read it) | System Settings → Privacy & Security → Screen & System Audio Recording |
 | **Accessibility** | Clipboard auto-paste (it presses ⌘V for you) | System Settings → Privacy & Security → Accessibility |
+| **Camera** | Mirror | System Settings → Privacy & Security → Camera |
+| **Automation** | Now Playing (asks Music/Spotify what's playing), converting to Pages | System Settings → Privacy & Security → Automation |
 
 Settings → General shows whether each one is on, with buttons that open the right page. After turning on Screen Recording, macOS may ask you to quit and reopen the app.
 
@@ -184,12 +193,13 @@ It's a plain Swift package, SwiftUI plus AppKit, with no dependencies.
 ```bash
 swift build                              # debug build
 swift run ArchisaTools                   # run without installing
-swift run ArchisaTools --open timer      # open straight to a screen: home, files, settings, timer, textGrab,
-                                         # clipboard, shelf, pdfMerge, pdfSign, convert, compress
+swift run ArchisaTools --open timer      # open straight to a screen: home, files, screen, settings, mirror, notes, …
 swift run ArchisaTools --snapshot shots  # draw every screen to PNGs in ./shots
-swift run ArchisaTools --selftest        # run 45 checks on sample files, prints PASS/FAIL
+swift run ArchisaTools --selftest        # run 47 checks on sample files, prints PASS/FAIL
 ./scripts/build.sh                       # build "build/Archisa Tools.app" (add --universal for Intel + Apple Silicon)
 ./scripts/release.sh                     # build universal, zip it and publish a GitHub release for install.sh
+./scripts/setup-signing.sh               # once: sign builds with your own certificate so macOS keeps
+                                         # permissions (Screen Recording etc.) across updates
 ```
 
 ```

@@ -378,16 +378,16 @@ struct ToolHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     private var symbol: String? { ToolID.allCases.first { $0.title == title }?.symbol }
-    /// File tools go back to the File Tools half circle; everything else goes home.
-    private var backToFiles: Bool {
-        if case .tool(let t) = state.route { return t.isFileTool }
-        return false
+    /// Grouped tools go back to their group's half circle; everything else goes home.
+    private var backGroup: ToolGroup? {
+        if case .tool(let t) = state.route { return t.group }
+        return nil
     }
 
     var body: some View {
         HStack(spacing: 8) {
-            IconButton("chevron.left", help: backToFiles ? "File Tools" : "All tools") {
-                state.route = backToFiles ? .files : .home
+            IconButton("chevron.left", help: backGroup?.title ?? "All tools") {
+                state.route = backGroup.map { .group($0) } ?? .home
             }
             if let symbol { Symbol(symbol, size: 11.5) }
             Text(title).font(.app(size: 12.5, weight: .semibold))

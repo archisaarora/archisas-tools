@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import ServiceManagement
+import AVFoundation
 
 struct SettingsView: View {
     @EnvironmentObject var settings: AppSettings
@@ -60,6 +61,7 @@ struct SettingsView: View {
             SettingRow(label: "Background", icon: "rectangle.fill") { ColorChooser(hex: $settings.bgTint, first: settings.defaultBackground) }
             SettingRow(label: "Squares", icon: "square.grid.2x2") { ColorChooser(hex: $settings.tileTint, first: "#FFFFFF") }
             SettingRow(label: "Accent", icon: "paintbrush.pointed") { ColorChooser(hex: $settings.accent, first: "#8E8E93") }
+            SettingRow(label: "Mirror frame", icon: ToolID.mirror.symbol) { ColorChooser(hex: $settings.mirrorFrame, first: AppSettings.defaultMirrorFrame) }
             SettingRow(label: "See-through", icon: "drop") {
                 Slider(value: $settings.transparency, in: 0...1).controlSize(.small).frame(width: 170)
                 percent(settings.transparency)
@@ -122,12 +124,18 @@ struct SettingsView: View {
                 status(screenOK)
                 Button("Open") { Permissions.openScreenRecording() }.buttonStyle(PillButton())
             }
+            SettingRow(label: "Camera, for Mirror", icon: "camera") {
+                status(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
+                Button("Open") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")!)
+                }.buttonStyle(PillButton())
+            }
             SettingRow(label: "Accessibility, for auto-paste", icon: "hand.point.up.left", divider: false) {
                 status(axOK)
                 Button("Open") { Permissions.openAccessibility() }.buttonStyle(PillButton())
             }
             HStack {
-                Text("Archisa Tools 1.0").font(.app(size: 10)).foregroundStyle(UI.faint)
+                Text("Archisa Tools \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")").font(.app(size: 10)).foregroundStyle(UI.faint)
                 Spacer()
                 if !screenOK || !axOK {
                     Button { Permissions.relaunch() } label: { Label("Reopen app", systemImage: "arrow.clockwise") }

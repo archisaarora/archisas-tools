@@ -3,7 +3,7 @@ import SwiftUI
 /// Something that sits on a half circle: one tool, or the "File Tools" group.
 enum ArcItem: Hashable {
     case tool(ToolID)
-    case files
+    case group(ToolGroup)
 }
 
 /// A half circle hanging from the notch with items spread along its arc and
@@ -30,7 +30,7 @@ struct ArcPage<Hub: View>: View {
         let start = 90 - spread / 2, end = 90 + spread / 2
         let t = count > 1 ? Double(i) / Double(count - 1) : 0.5
         let angle = (start + (end - start) * (1 - t)) * .pi / 180
-        let radius = UI.semicircleRadius - 64
+        let radius = UI.semicircleRadius - 58
         return CGPoint(x: centre.x + radius * cos(angle), y: centre.y + radius * sin(angle))
     }
 
@@ -46,9 +46,9 @@ struct ArcPage<Hub: View>: View {
 
     @ViewBuilder private func tile(_ item: ArcItem) -> some View {
         switch item {
-        case .files:
-            ArcTile(symbol: "folder", title: "File Tools", note: nil)
-                .onTapGesture { state.route = .files }
+        case .group(let g):
+            ArcTile(symbol: g.symbol, title: g.title, note: nil)
+                .onTapGesture { state.route = .group(g) }
         case .tool(let tool):
             ToolTile(tool: tool)
                 .onTapGesture { state.route = .tool(tool) }
@@ -61,18 +61,18 @@ struct ArcPage<Hub: View>: View {
     }
 }
 
-/// The home page: everyday tools, plus "File Tools" standing in for the four file tools.
+/// The home page: everyday tools, plus one square per group (File Tools, Screen Tools).
 struct HomeView: View {
     @EnvironmentObject var state: PanelState
     @EnvironmentObject var settings: AppSettings
 
     private var items: [ArcItem] {
         var items: [ArcItem] = []
-        var addedFiles = false
+        var added: Set<ToolGroup> = []
         for tool in settings.toolOrder where !settings.hiddenTools.contains(tool) {
-            if tool.isFileTool {
-                // The group takes the spot of the first file tool in your order.
-                if !addedFiles { items.append(.files); addedFiles = true }
+            if let g = tool.group {
+                // A group takes the spot of its first tool in your order.
+                if added.insert(g).inserted { items.append(.group(g)) }
             } else {
                 items.append(.tool(tool))
             }
@@ -90,30 +90,33 @@ struct HomeView: View {
     }
 }
 
-/// The File Tools half circle: PDF Merge, PDF Sign, Convert and Compress.
-struct FileToolsView: View {
+/// A group's own half circle, e.g. File Tools: PDF Merge, PDF Sign, Convert and Compress.
+struct GroupView: View {
+    let group: ToolGroup
     @EnvironmentObject var state: PanelState
     @EnvironmentObject var settings: AppSettings
 
     private var items: [ArcItem] {
-        settings.toolOrder.filter { $0.isFileTool && !settings.hiddenTools.contains($0) }.map { .tool($0) }
+        settings.toolOrder.filter { $0.group == group && !settings.hiddenTools.contains($0) }.map { .tool($0) }
     }
 
     var body: some View {
         ArcPage(items: items) {
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
-                    Symbol("folder", size: 11.5)
-                    Text("File Tools").font(.app(size: 12.5, weight: .semibold))
+                    Symbol(group.symbol, size: 11.5)
+                    Text(group.title).font(.app(size: 12.5, weight: .semibold))
                 }
                 IconButton("chevron.left", help: "All tools") { state.route = .home }
-                HStack(spacing: 4) {
-                    Kbd("⇧")
-                    Text("while dragging a file to convert")
+                if group == .files {
+                    HStack(spacing: 4) {
+                        Kbd("⇧")
+                        Text("while dragging a file to convert")
+                    }
+                    .font(.app(size: 9))
+                    .foregroundStyle(UI.faint)
+                    .padding(.top, 4)
                 }
-                .font(.app(size: 9))
-                .foregroundStyle(UI.faint)
-                .padding(.top, 4)
             }
         }
     }
@@ -129,7 +132,7 @@ struct ArcTile<Accessory: View>: View {
     @EnvironmentObject var settings: AppSettings
     @State private var hover = false
 
-    static var side: CGFloat { 66 }
+    static var side: CGFloat { 62 }
 
     var body: some View {
         VStack(spacing: 5) {
@@ -162,19 +165,42 @@ extension ArcTile where Accessory == EmptyView {
     }
 }
 
-/// One tool on the arc, with live state: the timer's countdown, how full the shelf is.
+/// One tool on the arc, with live state: the timer's countdown, how full the shelf is,
+/// whether Keep Awake is on, what's playing.
 struct ToolTile: View {
     let tool: ToolID
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var timer: TimerModel
     @ObservedObject private var shelf = ShelfStore.shared
+    @ObservedObject private var awake = KeepAwake.shared
+    @ObservedObject private var music = NowPlaying.shared
 
     var body: some View {
-        if tool == .timer && timer.running {
+        switch tool {
+        case .timer where timer.running:
             ArcTile(symbol: tool.symbol, title: tool.title, note: nil, highlighted: settings.accentColor) {
                 Text(timer.remainingString).font(.app(size: 13, weight: .semibold).monospacedDigit())
             }
-        } else {
+        case .keepAwake where awake.isOn:
+            ArcTile(symbol: tool.symbol, title: tool.title, note: nil, highlighted: settings.accentColor) {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    Text(awake.remainingShort).font(.app(size: 12, weight: .semibold).monospacedDigit())
+                }
+            }
+        case .nowPlaying:
+            ArcTile(symbol: tool.symbol, title: music.track?.title ?? tool.title, note: nil) {
+                if let art = music.track?.artwork {
+                    Image(nsImage: art).resizable().scaledToFill()
+                        .frame(width: 20, height: 20)
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                } else {
+                    Symbol(music.track?.playing == true ? "waveform" : tool.symbol, size: 16, color: Color.ink.opacity(0.7))
+                        .frame(height: 18)
+                }
+            }
+            .onAppear { music.watch() }
+            .onDisappear { music.unwatch() }
+        default:
             ArcTile(symbol: tool.symbol, title: tool.title,
                     note: tool == .shelf && shelf.count > 0 ? "\(shelf.count)/3" : nil)
         }
