@@ -203,14 +203,15 @@ struct HintArrow: View {
             }
             .clipShape(Capsule()))
             .overlay(Capsule().strokeBorder(Color.ink.opacity(UI.light ? 0.12 : 0.25), lineWidth: 0.5))
-            .padding(.bottom, 26) // room below so the arrow is easy to reach and pull
-            .padding(.horizontal, 30)
-            .contentShape(Rectangle())
+            .contentShape(Capsule())
             .onHover { hover = $0 }
+            // Only the capsule itself responds to clicks and pulls.
             .onTapGesture { PanelController.shared.open() }
             .gesture(DragGesture(minimumDistance: 3).onChanged { v in
                 if v.translation.height > 10 { PanelController.shared.open() }
             })
+            .padding(.bottom, 26) // room below so the arrow stays visible while you reach for it
+            .padding(.horizontal, 30)
     }
 }
 

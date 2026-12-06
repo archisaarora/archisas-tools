@@ -243,22 +243,30 @@ final class PanelController {
         return CGRect(x: r.minX - 70, y: r.minY - 64, width: r.width + 140, height: r.height + 66)
     }
 
+    /// Only the notch itself and the arrow capsule under it open the panel on click.
+    private func clickOpens(_ p: CGPoint) -> Bool {
+        let r = state.notch.rect
+        let arrow = CGRect(x: r.midX - 28, y: r.minY - 5 - 20, width: 56, height: 20).insetBy(dx: -3, dy: -3)
+        return r.contains(p) || arrow.contains(p)
+    }
+
     private func installMonitors() {
         func add(_ m: Any?) { if let m { monitors.append(m) } }
 
         add(NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in self?.mouseMoved() })
         add(NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] e in self?.mouseMoved(); return e })
 
-        // A click anywhere on the arrow (or the notch while it shows) opens the panel.
+        // Only a click on the arrow or inside the notch opens the panel.
         add(NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] e in
             guard let self, self.state.mode == .hint else { return e }
+            guard self.clickOpens(NSEvent.mouseLocation) else { return nil }
             self.open()
             return nil
         })
 
         add(NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] e in
             guard let self else { return }
-            if self.state.mode == .hint, e.type == .leftMouseDown, self.hintZone.contains(NSEvent.mouseLocation) {
+            if self.state.mode == .hint, e.type == .leftMouseDown, self.clickOpens(NSEvent.mouseLocation) {
                 self.open()
                 return
             }
