@@ -48,12 +48,14 @@ final class PanelController {
     private var toastWork: DispatchWorkItem?
     private var host: NSView?
     private var settleWork: DispatchWorkItem?
-    /// Pending open while the pointer rests in the notch, and pending close once it leaves.
+    /// Pending open while the pointer rests in the notch.
     private var hoverOpenWork: DispatchWorkItem?
-    private var hoverCloseWork: DispatchWorkItem?
     /// The panel was opened by hovering and you haven't clicked or typed in it yet,
     /// so moving the pointer away puts it back.
-    private var openedByHover = false
+    private var openedByHover = false { didSet { openedByHover ? startHoverPoll() : stopHoverPoll() } }
+    /// macOS doesn't always report pointer moves over our own unfocused window,
+    /// so a hover-opened panel also checks the pointer on a short timer.
+    private var hoverPoll: Timer?
     /// Extra transparent rows under the resting window so macOS never treats it as
     /// hidden inside the notch (it pauses drawing for hidden windows).
     private let restingPad: CGFloat = 3
@@ -206,9 +208,23 @@ final class PanelController {
         panel.orderFrontRegardless()
     }
 
+    private func startHoverPoll() {
+        guard hoverPoll == nil else { return }
+        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+            guard let self, self.state.mode == .open else { return }
+            self.hoverCloseCheck(NSEvent.mouseLocation)
+        }
+        RunLoop.main.add(t, forMode: .common)
+        hoverPoll = t
+    }
+
+    private func stopHoverPoll() {
+        hoverPoll?.invalidate()
+        hoverPoll = nil
+    }
+
     private func cancelHoverWork() {
         hoverOpenWork?.cancel(); hoverOpenWork = nil
-        hoverCloseWork?.cancel(); hoverCloseWork = nil
     }
 
     func close() {
@@ -286,7 +302,6 @@ final class PanelController {
         add(NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] e in
             guard let self, self.state.mode == .open, self.openedByHover else { return e }
             self.openedByHover = false
-            self.hoverCloseWork?.cancel()
             return e
         })
 
@@ -368,24 +383,29 @@ final class PanelController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
     }
 
-    /// A hover-opened panel you haven't touched closes when the pointer wanders off.
+    /// A hover-opened panel you haven't touched closes the moment the pointer
+    /// leaves its visible shape (the half circle on the home page).
     private func hoverCloseCheck(_ p: CGPoint) {
-        guard openedByHover else { return }
-        let keep = panel.frame.insetBy(dx: -24, dy: -24).union(openZone)
-        if keep.contains(p) {
-            hoverCloseWork?.cancel(); hoverCloseWork = nil
-            return
-        }
-        guard hoverCloseWork == nil else { return }
-        let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.hoverCloseWork = nil
-            guard self.openedByHover, self.state.mode == .open,
-                  !self.panel.frame.insetBy(dx: -24, dy: -24).contains(NSEvent.mouseLocation) else { return }
-            self.close()
-        }
-        hoverCloseWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+        guard openedByHover, !openZone.contains(p), !insidePanelShape(p) else { return }
+        close()
+    }
+
+    /// Whether a screen point is on the panel as drawn, not just inside its window.
+    private func insidePanelShape(_ p: CGPoint) -> Bool {
+        let f = panel.frame
+        let size = state.size.width > 1 ? state.size : f.size
+        let route = state.route
+        // The Mirror floats with no panel shape around it.
+        if route == .tool(.mirror) { return f.contains(p) }
+        let semicircle = (route == .home || route.isGroup) && state.toast == nil
+        let shape = NotchShape(bottomRadius: semicircle ? UI.semicircleRadius : AppSettings.shared.cornerRadius,
+                               shoulder: UI.shoulder)
+        let x = (f.midX - size.width / 2).rounded()
+        let rect = CGRect(x: 0, y: 0, width: size.width, height: size.height)
+        // The shape is drawn top-down from the top of the screen; a 2 pt edge tolerance.
+        let local = CGPoint(x: p.x - x, y: f.maxY - p.y)
+        let path = shape.path(in: rect)
+        return path.contains(local) || path.strokedPath(StrokeStyle(lineWidth: 4)).contains(local)
     }
 
     private func scrolled(_ e: NSEvent) {
