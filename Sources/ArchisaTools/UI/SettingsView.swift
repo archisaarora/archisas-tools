@@ -96,6 +96,7 @@ struct SettingsView: View {
             SettingRow(label: "Open panel", icon: "rectangle.topthird.inset.filled") { ShortcutRecorder(combo: $settings.panelHotkey) }
             SettingRow(label: "Text Grab", icon: ToolID.textGrab.symbol) { ShortcutRecorder(combo: $settings.grabHotkey) }
             SettingRow(label: "Clipboard", icon: ToolID.clipboard.symbol) { ShortcutRecorder(combo: $settings.clipHotkey) }
+            SettingRow(label: "Open when the pointer enters the notch", icon: "cursorarrow.motionlines") { MacSwitch(isOn: $settings.hoverOpens) }
             SettingRow(label: "Show arrow when hovering the notch", icon: "chevron.compact.down") { MacSwitch(isOn: $settings.showHoverArrow) }
             SettingRow(label: "Hold ⇧ while dragging a file to convert", icon: "circle.dashed", divider: false) {
                 MacSwitch(isOn: $settings.shiftRing)

@@ -28,7 +28,7 @@ struct RootView: View {
                 .font(.app(size: 12))
                 .symbolRenderingMode(.monochrome)
                 .id(settings.lightMode) // redraw everything when switching light/dark
-                .animation(UI.spring, value: state.mode)
+                .animation(UI.openSpring, value: state.mode)
                 .animation(UI.spring, value: state.route)
                 .animation(UI.spring, value: state.toast?.id)
                 .animation(UI.spring, value: state.settingsTab)

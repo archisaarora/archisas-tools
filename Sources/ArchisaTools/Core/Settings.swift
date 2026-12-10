@@ -176,6 +176,8 @@ final class AppSettings: ObservableObject {
 
     // Behavior
     @Published var showHoverArrow: Bool { didSet { save("showHoverArrow", showHoverArrow) } }
+    /// Moving the pointer into the notch opens the panel, no click needed.
+    @Published var hoverOpens: Bool { didSet { save("hoverOpens", hoverOpens) } }
     @Published var shiftRing: Bool { didSet { save("shiftRing", shiftRing) } }
     /// 0 = never, 1 = after 1 hour, 2 = after 1 day
     @Published var shelfAutoClear: Int { didSet { save("shelfAutoClear", shelfAutoClear) } }
@@ -230,6 +232,7 @@ final class AppSettings: ObservableObject {
         grabHotkey = AppSettings.load("grabHotkey", HotkeyCombo.grabDefault)
         clipHotkey = AppSettings.load("clipHotkey", HotkeyCombo.clipDefault)
         showHoverArrow = d.object(forKey: "showHoverArrow") as? Bool ?? true
+        hoverOpens = d.object(forKey: "hoverOpens") as? Bool ?? true
         shiftRing = d.object(forKey: "shiftRing") as? Bool ?? true
         shelfAutoClear = d.object(forKey: "shelfAutoClear") as? Int ?? 1
         convertDestination = d.object(forKey: "convertDestination") as? Int ?? 0

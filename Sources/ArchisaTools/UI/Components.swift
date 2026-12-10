@@ -10,6 +10,8 @@ enum UI {
     static let width: CGFloat = 560
     /// The spring used for opening, closing and moving between pages.
     static let spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
+    /// A quicker spring just for the panel opening and closing.
+    static let openSpring = Animation.spring(response: 0.3, dampingFraction: 0.86)
     static let radius: CGFloat = 14
     /// The small inward curves where the panel meets the menu bar.
     static let shoulder: CGFloat = 9

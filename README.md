@@ -144,7 +144,7 @@ Click the gear in the middle of the half circle.
   - **See-through:** how much colour shows.
   - **Frost:** how blurry it is.
   - Corner roundness.
-- **Keys:** change any shortcut, and turn the hover arrow or the ⇧ convert ring on or off.
+- **Keys:** change any shortcut, and turn open-on-hover, the hover arrow or the ⇧ convert ring on or off.
 - **Grid:** reorder or hide tools. You can also drag tools around right on the half circle.
 - **General:** your name, launch at login, when the Shelf clears itself, where converted files go, permissions, and Quit.
 

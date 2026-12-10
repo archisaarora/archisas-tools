@@ -48,6 +48,12 @@ final class PanelController {
     private var toastWork: DispatchWorkItem?
     private var host: NSView?
     private var settleWork: DispatchWorkItem?
+    /// Pending open while the pointer rests in the notch, and pending close once it leaves.
+    private var hoverOpenWork: DispatchWorkItem?
+    private var hoverCloseWork: DispatchWorkItem?
+    /// The panel was opened by hovering and you haven't clicked or typed in it yet,
+    /// so moving the pointer away puts it back.
+    private var openedByHover = false
     /// Extra transparent rows under the resting window so macOS never treats it as
     /// hidden inside the notch (it pauses drawing for hidden windows).
     private let restingPad: CGFloat = 3
@@ -181,13 +187,33 @@ final class PanelController {
 
     func open(_ route: Route? = nil) {
         if let route { state.route = route }
+        openedByHover = false
+        cancelHoverWork()
         toastWork?.cancel()
         state.toast = nil
         state.mode = .open
         panel.makeKeyAndOrderFront(nil)
     }
 
+    /// Opens without taking keyboard focus from the app you're in; the first click
+    /// inside the panel focuses it and keeps it open.
+    private func openFromHover() {
+        cancelHoverWork()
+        toastWork?.cancel()
+        state.toast = nil
+        state.mode = .open
+        openedByHover = true
+        panel.orderFrontRegardless()
+    }
+
+    private func cancelHoverWork() {
+        hoverOpenWork?.cancel(); hoverOpenWork = nil
+        hoverCloseWork?.cancel(); hoverCloseWork = nil
+    }
+
     func close() {
+        openedByHover = false
+        cancelHoverWork()
         state.mode = .hidden
         state.toast = nil
         panel.ignoresMouseEvents = !isInteractive
@@ -256,6 +282,14 @@ final class PanelController {
         add(NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in self?.mouseMoved() })
         add(NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] e in self?.mouseMoved(); return e })
 
+        // Using a hover-opened panel keeps it open.
+        add(NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] e in
+            guard let self, self.state.mode == .open, self.openedByHover else { return e }
+            self.openedByHover = false
+            self.hoverCloseWork?.cancel()
+            return e
+        })
+
         // Only a click on the arrow or inside the notch opens the panel.
         add(NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] e in
             guard let self, self.state.mode == .hint else { return e }
@@ -287,8 +321,15 @@ final class PanelController {
         })
     }
 
+    /// The notch itself, a little wider, and reaching the very top edge of the screen.
+    private var openZone: CGRect {
+        let r = state.notch.rect
+        return CGRect(x: r.minX - 8, y: r.minY, width: r.width + 16, height: r.height + 2)
+    }
+
     private func mouseMoved() {
         let p = NSEvent.mouseLocation
+        hoverOpenCheck(p)
         switch state.mode {
         case .hidden:
             if AppSettings.shared.showHoverArrow, hotZone.contains(p), !DragWatcher.shared.isDragging {
@@ -296,9 +337,55 @@ final class PanelController {
             }
         case .hint:
             if !hintZone.contains(p) { state.mode = .hidden }
+        case .open:
+            hoverCloseCheck(p)
         default:
             break
         }
+    }
+
+    /// Opens after the pointer has rested in the notch for a moment, so just
+    /// passing through on the way to the menu bar doesn't open it.
+    private func hoverOpenCheck(_ p: CGPoint) {
+        guard AppSettings.shared.hoverOpens,
+              state.mode == .hidden || state.mode == .hint,
+              openZone.contains(p),
+              NSEvent.pressedMouseButtons == 0,
+              !DragWatcher.shared.isDragging else {
+            hoverOpenWork?.cancel(); hoverOpenWork = nil
+            return
+        }
+        guard hoverOpenWork == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.hoverOpenWork = nil
+            guard self.state.mode == .hidden || self.state.mode == .hint,
+                  self.openZone.contains(NSEvent.mouseLocation),
+                  NSEvent.pressedMouseButtons == 0 else { return }
+            self.openFromHover()
+        }
+        hoverOpenWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
+    }
+
+    /// A hover-opened panel you haven't touched closes when the pointer wanders off.
+    private func hoverCloseCheck(_ p: CGPoint) {
+        guard openedByHover else { return }
+        let keep = panel.frame.insetBy(dx: -24, dy: -24).union(openZone)
+        if keep.contains(p) {
+            hoverCloseWork?.cancel(); hoverCloseWork = nil
+            return
+        }
+        guard hoverCloseWork == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.hoverCloseWork = nil
+            guard self.openedByHover, self.state.mode == .open,
+                  !self.panel.frame.insetBy(dx: -24, dy: -24).contains(NSEvent.mouseLocation) else { return }
+            self.close()
+        }
+        hoverCloseWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
     }
 
     private func scrolled(_ e: NSEvent) {
