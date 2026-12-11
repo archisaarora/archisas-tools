@@ -278,12 +278,21 @@ enum Permissions {
     static var accessibility: Bool { AXIsProcessTrusted() }
 
     /// Quits and starts the app again. macOS only hands some permissions to a fresh launch.
+    /// The new copy is started by macOS itself (not as a child of this one, which macOS
+    /// kills along with the app), and waits for this one to exit before it sets up.
     static func relaunch() {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "sleep 0.6; open \"$0\"", Bundle.main.bundlePath]
-        try? p.run()
-        NSApp.terminate(nil)
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        config.arguments = ["--after-pid", String(getpid())]
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
+            DispatchQueue.main.async {
+                if let error {
+                    PanelController.shared.showToast(Toast(title: "Couldn't reopen", detail: error.localizedDescription))
+                } else {
+                    NSApp.terminate(nil)
+                }
+            }
+        }
     }
 
     static func openScreenRecording() {

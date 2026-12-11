@@ -299,6 +299,9 @@ struct TimerView: View {
 
 /// The countdown that sits on either side of the notch while the panel is closed.
 struct NotchWings: View {
+    /// How far the timer sticks out on each side of the notch.
+    static let reach: CGFloat = 70
+
     @EnvironmentObject var timer: TimerModel
     @EnvironmentObject var state: PanelState
     @EnvironmentObject var settings: AppSettings
@@ -319,7 +322,7 @@ struct NotchWings: View {
                 .foregroundStyle(.white)
                 .padding(.trailing, 14)
         }
-        .frame(width: state.notch.rect.width + 140, height: state.notch.rect.height)
+        .frame(width: state.notch.rect.width + 2 * Self.reach, height: state.notch.rect.height)
         .contentShape(Rectangle())
         .onTapGesture { PanelController.shared.open(.tool(.timer)) }
     }

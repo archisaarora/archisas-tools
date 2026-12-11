@@ -180,6 +180,32 @@ enum DevTools {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         print("Working in \(dir.path)")
 
+        // Only the arrow and the notch take clicks while the arrow shows; the clear
+        // area around the arrow has to let them through to the app below.
+        await check("clicks around the arrow pass through") {
+            try await MainActor.run {
+                let c = PanelController.shared, r = c.state.notch.rect
+                let before = c.state.mode
+                defer { c.state.mode = before }
+                let arrowY = r.minY - 15
+                let cases: [(String, PanelState.Mode, CGPoint, Bool)] = [
+                    ("arrow", .hint, CGPoint(x: r.midX, y: arrowY), true),
+                    ("notch", .hint, CGPoint(x: r.midX, y: r.midY), true),
+                    ("left of arrow", .hint, CGPoint(x: r.midX - 45, y: arrowY), false),
+                    ("right of arrow", .hint, CGPoint(x: r.midX + 45, y: arrowY), false),
+                    ("below arrow", .hint, CGPoint(x: r.midX, y: r.minY - 40), false),
+                    ("arrow's spot when hidden", .hidden, CGPoint(x: r.midX, y: arrowY), false),
+                ]
+                for (name, mode, p, expected) in cases {
+                    c.state.mode = mode
+                    if c.catchesClicks(at: p) != expected {
+                        throw NSError(domain: "selftest", code: 1, userInfo: [NSLocalizedDescriptionKey: "wrong at: \(name)"])
+                    }
+                }
+                return "\(cases.count) spots"
+            }
+        }
+
         // Sample image with text on it (also used for OCR).
         let imageURL = dir.appendingPathComponent("sample.png")
         let textImage = NSImage(size: NSSize(width: 900, height: 300), flipped: false) { r in

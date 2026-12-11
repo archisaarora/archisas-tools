@@ -56,6 +56,9 @@ final class PanelController {
     /// macOS doesn't always report pointer moves over our own unfocused window,
     /// so a hover-opened panel also checks the pointer on a short timer.
     private var hoverPoll: Timer?
+    /// Same idea while the arrow is showing: follows the pointer so the window only
+    /// takes clicks while the pointer is on the arrow or the notch.
+    private var hintPoll: Timer?
     /// Extra transparent rows under the resting window so macOS never treats it as
     /// hidden inside the notch (it pauses drawing for hidden windows).
     private let restingPad: CGFloat = 3
@@ -98,7 +101,8 @@ final class PanelController {
         state.$size.removeDuplicates().sink { [weak self] _ in
             DispatchQueue.main.async { self?.layout() }
         }.store(in: &bag)
-        state.$mode.sink { [weak self] _ in
+        state.$mode.sink { [weak self] mode in
+            mode == .hint ? self?.startHintPoll() : self?.stopHintPoll()
             DispatchQueue.main.async { self?.layout() }
         }.store(in: &bag)
         state.$route.sink { [weak self] _ in
@@ -135,7 +139,7 @@ final class PanelController {
         let grown = CGSize(width: max(current.width, target.width, state.size.width),
                            height: max(current.height, target.height + restingPad, state.size.height + restingPad))
         apply(grown)
-        panel.ignoresMouseEvents = !isInteractive
+        updateClickThrough()
 
         settleWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.settle() }
@@ -148,6 +152,7 @@ final class PanelController {
         // The live view's own size is the truth once the animation is over.
         let size = state.size.width > 1 ? state.size : measure()
         apply(CGSize(width: size.width, height: size.height + restingPad))
+        updateClickThrough()
         if state.mode == .hidden && panel.isKeyWindow {
             // Hand keyboard focus back to whatever you were using.
             panel.orderOut(nil)
@@ -155,8 +160,42 @@ final class PanelController {
         }
     }
 
-    private var isInteractive: Bool {
-        state.mode != .hidden || TimerModel.shared.showsWings
+    /// Whether a click at this screen point belongs to us. While only the notch (and
+    /// maybe the arrow) is showing, the rest of the window is transparent, and clicks
+    /// there have to reach the app underneath.
+    func catchesClicks(at p: CGPoint) -> Bool {
+        switch state.mode {
+        case .hidden: return onWings(p)
+        case .hint: return clickOpens(p) || onWings(p)
+        case .open, .shelfDrop, .toast: return true
+        }
+    }
+
+    /// On the running timer shown either side of the notch.
+    private func onWings(_ p: CGPoint) -> Bool {
+        TimerModel.shared.showsWings
+            && state.notch.rect.insetBy(dx: -NotchWings.reach, dy: 0).contains(p)
+    }
+
+    /// Lets clicks through to the app below unless the pointer is on something of ours.
+    private func updateClickThrough() {
+        let ignore = !catchesClicks(at: NSEvent.mouseLocation)
+        // Don't grab the pointer partway through a click or drag in another app.
+        let collapsed = state.mode == .hidden || state.mode == .hint
+        if !ignore, collapsed, NSEvent.pressedMouseButtons != 0 { return }
+        if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
+    }
+
+    private func startHintPoll() {
+        guard hintPoll == nil else { return }
+        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.mouseMoved() }
+        RunLoop.main.add(t, forMode: .common)
+        hintPoll = t
+    }
+
+    private func stopHintPoll() {
+        hintPoll?.invalidate()
+        hintPoll = nil
     }
 
     private func apply(_ size: CGSize) {
@@ -232,7 +271,7 @@ final class PanelController {
         cancelHoverWork()
         state.mode = .hidden
         state.toast = nil
-        panel.ignoresMouseEvents = !isInteractive
+        updateClickThrough()
         if NSApp.isActive { NSApp.deactivate() }
     }
 
@@ -308,7 +347,7 @@ final class PanelController {
         // Only a click on the arrow or inside the notch opens the panel.
         add(NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] e in
             guard let self, self.state.mode == .hint else { return e }
-            guard self.clickOpens(NSEvent.mouseLocation) else { return nil }
+            guard self.clickOpens(NSEvent.mouseLocation) else { return e }
             self.open()
             return nil
         })
@@ -344,6 +383,7 @@ final class PanelController {
 
     private func mouseMoved() {
         let p = NSEvent.mouseLocation
+        defer { updateClickThrough() }
         hoverOpenCheck(p)
         switch state.mode {
         case .hidden:
